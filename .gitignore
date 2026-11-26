@@ -1,0 +1,14 @@
+# Notas privadas de trabajo (no se suben)
+CLAUDE.local.md
+Plan Pasanaku antifraude.md
+.orca-spec-*.md
+
+# Secretos
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# Dependencias y builds
+node_modules/
