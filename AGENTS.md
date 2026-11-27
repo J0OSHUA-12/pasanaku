@@ -1,6 +1,6 @@
 # Instrucciones para asistentes de programación (Codex, Antigravity)
 
-Proyecto Pasanaku antifraude (hackathon Dev3pack x Solana). Samuel lidera el proyecto. Cada tarea llega con su objetivo, los archivos que puedes tocar y cómo probarla.
+Proyecto Pasanaku antifraude (hackathon Dev3pack x Solana). Josué lidera el proyecto. Cada tarea llega con su objetivo, los archivos que puedes tocar y cómo probarla.
 
 - Haz solo la tarea encargada, en tu propia rama. No toques `main`.
 - No modifiques el programa Anchor salvo que la tarea lo diga.
