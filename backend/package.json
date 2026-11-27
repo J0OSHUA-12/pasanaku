@@ -7,6 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "probar:armadores": "tsx scripts/probar-armadores.ts",
     "probar:sorteo": "tsx scripts/probar-sorteo.ts"
   },
@@ -19,6 +20,7 @@
     "@types/node": "^22.0.0",
     "@vercel/node": "*",
     "tsx": "^4.19.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^5.1.2"
   }
 }
