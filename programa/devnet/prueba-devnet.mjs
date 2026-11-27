@@ -9,7 +9,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AnchorProvider, BN, Program } from "@anchor-lang/core";
+import anchor from "@anchor-lang/core";
+const { AnchorProvider, BN, Program } = anchor; // el paquete es CommonJS: no tiene exports con nombre en ESM
 import {
   Connection,
   Keypair,
@@ -72,6 +73,13 @@ const pdaBoveda = (grupo) =>
 
 const saldo = async (cuenta) => (await getAccount(connection, cuenta)).amount;
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+// El RPC público de Devnet corta con 429 si mandamos muy seguido: pausa después de cada transacción.
+const PAUSA = Number(process.env.PAUSA ?? 2500);
+const conPausa = async (promesa) => {
+  const r = await promesa;
+  await dormir(PAUSA);
+  return r;
+};
 const enlace = (firma) => `https://explorer.solana.com/tx/${firma}?cluster=devnet`;
 function verificar(cond, msg) {
   if (!cond) throw new Error("FALLÓ: " + msg);
@@ -97,6 +105,7 @@ async function main() {
     await mintTo(connection, pagador, mint, ata.address, pagador, 10n * UNO);
     personas[nombre] = { kp, cuenta: ata.address, prog: programaPara(kp) };
     console.log(`  ${nombre}: ${kp.publicKey.toBase58()}`);
+    await dormir(PAUSA);
   }
   const { Ana: ana, Carlos: carlos, Beto: beto } = personas;
 
@@ -117,13 +126,16 @@ async function main() {
     .rpc();
   console.log("\ncrear_grupo:", enlace(firma));
   console.log("Grupo:", grupo.toBase58());
+  await dormir(PAUSA);
 
   // 3. Se unen: Carlos turno 0, Beto turno 1, Ana turno 2.
   const unirse = (p, nombre, turno) =>
-    p.prog.methods
-      .unirse(nombre, turno)
-      .accountsPartial({ miembro: p.kp.publicKey, grupo, mint, boveda, cuentaMiembro: p.cuenta, tokenProgram: TOKEN_PROGRAM_ID })
-      .rpc();
+    conPausa(
+      p.prog.methods
+        .unirse(nombre, turno)
+        .accountsPartial({ miembro: p.kp.publicKey, grupo, mint, boveda, cuentaMiembro: p.cuenta, tokenProgram: TOKEN_PROGRAM_ID })
+        .rpc(),
+    );
   console.log("unirse Carlos:", enlace(await unirse(carlos, "Carlos", 0)));
   console.log("unirse Beto:  ", enlace(await unirse(beto, "Beto", 1)));
   console.log("unirse Ana:   ", enlace(await unirse(ana, "Ana", 2)));
@@ -135,10 +147,12 @@ async function main() {
 
   // 4. Ronda 0: pagan todos; Carlos paga último y cobra en la misma transacción.
   const aportar = (p, beneficiario, ronda) =>
-    p.prog.methods
-      .aportar(ronda)
-      .accountsPartial({ miembro: p.kp.publicKey, grupo, mint, boveda, cuentaMiembro: p.cuenta, cuentaBeneficiario: beneficiario.cuenta, tokenProgram: TOKEN_PROGRAM_ID })
-      .rpc();
+    conPausa(
+      p.prog.methods
+        .aportar(ronda)
+        .accountsPartial({ miembro: p.kp.publicKey, grupo, mint, boveda, cuentaMiembro: p.cuenta, cuentaBeneficiario: beneficiario.cuenta, tokenProgram: TOKEN_PROGRAM_ID })
+        .rpc(),
+    );
   console.log("\nRonda 0");
   console.log("aportar Beto:  ", enlace(await aportar(beto, carlos, 0)));
   console.log("aportar Ana:   ", enlace(await aportar(ana, carlos, 0)));
@@ -156,7 +170,7 @@ async function main() {
     const t = await connection.getBlockTime(await connection.getSlot());
     if (t !== null && t >= fin) break;
     process.stdout.write(".");
-    await dormir(2000);
+    await dormir(PAUSA);
   }
   console.log();
   const antesBeto = await saldo(beto.cuenta);
