@@ -17,6 +17,14 @@ export interface MiembroJson {
   pagado: boolean;
   cobrado: boolean;
   vecesMoroso: number;
+  garantiaRetirada: boolean;
+}
+
+/** Modo sorteo: con qué slot se sortea (y, si ya se hizo, con qué hash) para que cualquiera lo verifique. */
+export interface SorteoJson {
+  slotObjetivo: number;
+  slot: number | null;
+  hash: string | null;
 }
 
 export interface GrupoJson {
@@ -39,6 +47,7 @@ export interface GrupoJson {
   turnosLibres: number[];
   garantiaPorTurno: number[];
   saldoBoveda: number;
+  sorteo: SorteoJson | null;
 }
 
 /**
@@ -78,7 +87,17 @@ export async function leerGrupo(direccion: unknown): Promise<GrupoJson> {
     pagado: m.pagado,
     cobrado: m.cobrado,
     vecesMoroso: m.vecesMoroso,
+    garantiaRetirada: m.garantiaRetirada,
   }));
+  const sorteoSlot = Number(g.sorteoSlot.toString());
+  const sorteo: SorteoJson | null =
+    g.modo === "sorteo"
+      ? {
+          slotObjetivo: Number(g.slotObjetivo.toString()),
+          slot: sorteoSlot > 0 ? sorteoSlot : null,
+          hash: sorteoSlot > 0 ? Buffer.from(g.sorteoHash).toString("hex") : null,
+        }
+      : null;
   const ocupados = new Set(miembros.map((m) => m.turno));
   const turnos = Array.from({ length: g.maxMiembros }, (_, i) => i);
   const finRonda = g.finRonda.toNumber();
@@ -104,5 +123,6 @@ export async function leerGrupo(direccion: unknown): Promise<GrupoJson> {
     turnosLibres: g.estado === "abierto" ? turnos.filter((t) => !ocupados.has(t)) : [],
     garantiaPorTurno: turnos.map((t) => aTokens(garantiaTurno(t, g.maxMiembros, g.aporteU, g.modo))),
     saldoBoveda: aTokens(saldoBoveda),
+    sorteo,
   };
 }

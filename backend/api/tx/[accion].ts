@@ -1,15 +1,28 @@
-// POST /api/tx/{crear,unirse,aportar,cubrir}
+// POST /api/tx/{crear,unirse,sortear,aportar,cubrir,salir,retirar}
 // Recibe la wallet del usuario (y el grupo) y devuelve la transacción sin firmar en base64.
 // El backend nunca firma ni toca plata.
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { ErrorPasanaku, aJson, armarAportar, armarCrear, armarCubrir, armarUnirse } from "../../lib/pasanaku/index.js";
+import {
+  ErrorPasanaku,
+  aJson,
+  armarAportar,
+  armarCrear,
+  armarCubrir,
+  armarRetirar,
+  armarSalir,
+  armarSortear,
+  armarUnirse,
+} from "../../lib/pasanaku/index.js";
 
 const armadores = {
   crear: armarCrear,
   unirse: armarUnirse,
   aportar: armarAportar,
   cubrir: armarCubrir,
+  sortear: armarSortear,
+  salir: armarSalir,
+  retirar: armarRetirar,
 } as const;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

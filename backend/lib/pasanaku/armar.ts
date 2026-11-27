@@ -5,7 +5,7 @@ import anchor from "@anchor-lang/core";
 
 // @anchor-lang/core es CommonJS: en ESM (Node y Vercel) BN solo llega por el export por defecto.
 const { BN } = anchor;
-import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { PublicKey, SYSVAR_SLOT_HASHES_PUBKEY, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { ErrorPasanaku } from "./errores.js";
 import { horaCadena, leerGrupoCrudo } from "./leer.js";
@@ -65,7 +65,39 @@ function entero(valor: unknown, campo: string, min: number, max: number): number
   return n;
 }
 
-async function ixUnirse(grupo: PublicKey, mint: PublicKey, miembro: PublicKey, nombre: string, turno: number) {
+type Modo = "turnoElegido" | "sorteo";
+
+function leerModo(valor: unknown): Modo {
+  if (valor === undefined || valor === "turnoElegido") return "turnoElegido";
+  if (valor === "sorteo") return "sorteo";
+  throw new ErrorPasanaku("parametros_invalidos", 'modo debe ser "turnoElegido" o "sorteo"');
+}
+
+/** En modo sorteo nadie elige turno (null); en turno elegido es obligatorio. */
+function leerTurno(valor: unknown, modo: Modo, maxMiembros: number): number | null {
+  return modo === "sorteo" ? null : entero(valor, "turno", 0, maxMiembros - 1);
+}
+
+async function ixConMiembro(
+  metodo: "salir" | "retirarGarantia",
+  grupo: PublicKey,
+  mint: PublicKey,
+  miembro: PublicKey,
+): Promise<TransactionInstruction> {
+  return programa()
+    .methods[metodo]()
+    .accountsPartial({
+      miembro,
+      grupo,
+      mint,
+      boveda: pdaBoveda(grupo),
+      cuentaMiembro: getAssociatedTokenAddressSync(mint, miembro),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .instruction();
+}
+
+async function ixUnirse(grupo: PublicKey, mint: PublicKey, miembro: PublicKey, nombre: string, turno: number | null) {
   return programa()
     .methods.unirse(nombre, turno)
     .accountsPartial({
@@ -94,14 +126,19 @@ export async function armarCrear(body: Record<string, unknown>): Promise<TxArmad
   const aporte = BigInt(Math.round(aporteTokens * UNIDAD));
   const maxMiembros = entero(body.maxMiembros, "maxMiembros", 2, 5);
   const duracion = entero(body.duracionRonda ?? 120, "duracionRonda", 10, 31 * 24 * 3600);
+  const modo = leerModo(body.modo);
 
   const id = BigInt(Date.now());
   const grupo = pdaGrupo(creador, id);
   const ixs: TransactionInstruction[] = [
     await programa()
-      .methods.crearGrupo(new BN(id.toString()), new BN(aporte.toString()), maxMiembros, new BN(duracion), {
-        turnoElegido: {},
-      })
+      .methods.crearGrupo(
+        new BN(id.toString()),
+        new BN(aporte.toString()),
+        maxMiembros,
+        new BN(duracion),
+        modo === "sorteo" ? { sorteo: {} } : { turnoElegido: {} },
+      )
       .accountsPartial({
         creador,
         grupo,
@@ -113,14 +150,18 @@ export async function armarCrear(body: Record<string, unknown>): Promise<TxArmad
       .instruction(),
   ];
 
-  let mensaje = `Creas un pasanaku de ${maxMiembros} personas con aporte de ${aporteTokens} pUSDC por ronda.`;
+  let mensaje =
+    `Creas un pasanaku de ${maxMiembros} personas con aporte de ${aporteTokens} pUSDC por ronda` +
+    (modo === "sorteo" ? ". Los turnos se sortean cuando se llene." : ".");
   if (body.nombre !== undefined || body.turno !== undefined) {
     const nombre = validarNombre(body.nombre);
-    const turno = entero(body.turno, "turno", 0, maxMiembros - 1);
-    const garantia = garantiaTurno(turno, maxMiembros, aporte, "turnoElegido");
+    const turno = leerTurno(body.turno, modo, maxMiembros);
+    const garantia = garantiaTurno(turno ?? 0, maxMiembros, aporte, modo);
     exigirSaldo(await saldoTokens(mint, creador), garantia, "la garantía");
     ixs.push(await ixUnirse(grupo, mint, creador, nombre, turno));
-    mensaje += ` Te unes con el turno ${turno + 1} y dejas ${aTokens(garantia)} pUSDC de garantía en la bóveda del grupo.`;
+    mensaje +=
+      (turno === null ? " Te unes" : ` Te unes con el turno ${turno + 1}`) +
+      ` y dejas ${aTokens(garantia)} pUSDC de garantía en la bóveda del grupo.`;
   }
   return { transaccion: await serializar(ixs, creador), grupo: grupo.toBase58(), id: id.toString(), mensaje };
 }
@@ -134,16 +175,72 @@ export async function armarUnirse(body: Record<string, unknown>): Promise<TxArma
   if (g.miembros.some((m) => m.wallet.equals(miembro))) {
     throw new ErrorPasanaku("ya_es_miembro", "Ya eres miembro de este grupo");
   }
-  const turno = entero(body.turno, "turno", 0, g.maxMiembros - 1);
-  if (g.miembros.some((m) => m.turno === turno)) {
+  const turno = leerTurno(body.turno, g.modo, g.maxMiembros);
+  if (turno !== null && g.miembros.some((m) => m.turno === turno)) {
     throw new ErrorPasanaku("turno_ocupado", "Ese turno ya está ocupado");
   }
-  const garantia = garantiaTurno(turno, g.maxMiembros, g.aporteU, g.modo);
+  const garantia = garantiaTurno(turno ?? 0, g.maxMiembros, g.aporteU, g.modo);
   exigirSaldo(await saldoTokens(g.mint, miembro), garantia, "la garantía");
   const ix = await ixUnirse(grupo, g.mint, miembro, nombre, turno);
+  const faltanDespues = g.maxMiembros - g.miembros.length - 1;
   return {
     transaccion: await serializar([ix], miembro),
-    mensaje: `Te unes con el turno ${turno + 1}. Dejas ${aTokens(garantia)} pUSDC de garantía en la bóveda del grupo, que no controla ninguna persona.`,
+    mensaje:
+      (turno === null ? "Te unes al grupo." : `Te unes con el turno ${turno + 1}.`) +
+      ` Dejas ${aTokens(garantia)} pUSDC de garantía en la bóveda del grupo, que no controla ninguna persona.` +
+      (turno === null && faltanDespues === 0 ? " Con tu entrada se llena el grupo: en unos segundos se pueden sortear los turnos." : ""),
+  };
+}
+
+/** Modo sorteo: cuando el grupo se llenó y pasó el slot del sorteo, cualquiera puede pedir sortear. */
+export async function armarSortear(body: Record<string, unknown>): Promise<TxArmada> {
+  const llamador = parsearDireccion(body.wallet, "wallet");
+  const grupo = parsearDireccion(body.grupo, "grupo");
+  const g = await leerGrupoCrudo(grupo);
+  if (g.estado !== "sorteando") throw new ErrorPasanaku("no_hay_sorteo", "Este grupo no está esperando un sorteo");
+  const objetivo = Number(g.slotObjetivo.toString());
+  const slot = await conexion().getSlot("confirmed");
+  if (slot <= objetivo) {
+    // Cada slot dura unos 0,4 segundos.
+    const segundos = Math.max(1, Math.ceil((objetivo + 1 - slot) * 0.4));
+    throw new ErrorPasanaku("sorteo_temprano", `Todavía no se puede sortear. Espera unos ${segundos} segundos.`);
+  }
+  const ix = await programa()
+    .methods.sortear()
+    .accountsPartial({ llamador, grupo, slotHashes: SYSVAR_SLOT_HASHES_PUBKEY })
+    .instruction();
+  return {
+    transaccion: await serializar([ix], llamador),
+    mensaje: "Se sortean los turnos con el hash de un bloque de Solana que nadie conocía cuando se llenó el grupo.",
+  };
+}
+
+/** Mientras el grupo está abierto, un miembro puede salir y recuperar su garantía. */
+export async function armarSalir(body: Record<string, unknown>): Promise<TxArmada> {
+  const miembro = parsearDireccion(body.wallet, "wallet");
+  const grupo = parsearDireccion(body.grupo, "grupo");
+  const g = await leerGrupoCrudo(grupo);
+  if (g.estado !== "abierto") throw new ErrorPasanaku("no_se_puede_salir", "Solo puedes salir mientras el grupo está abierto");
+  const m = g.miembros.find((x) => x.wallet.equals(miembro));
+  if (!m) throw new ErrorPasanaku("no_es_miembro", "No eres miembro de este grupo");
+  return {
+    transaccion: await serializar([await ixConMiembro("salir", grupo, g.mint, miembro)], miembro),
+    mensaje: `Sales del grupo y recuperas tus ${aTokens(BigInt(m.garantia.toString()))} pUSDC de garantía.`,
+  };
+}
+
+/** Cuando el grupo terminó, cada uno retira lo que quedó de su garantía. */
+export async function armarRetirar(body: Record<string, unknown>): Promise<TxArmada> {
+  const miembro = parsearDireccion(body.wallet, "wallet");
+  const grupo = parsearDireccion(body.grupo, "grupo");
+  const g = await leerGrupoCrudo(grupo);
+  if (g.estado !== "terminado") throw new ErrorPasanaku("grupo_no_terminado", "El grupo todavía no terminó");
+  const m = g.miembros.find((x) => x.wallet.equals(miembro));
+  if (!m) throw new ErrorPasanaku("no_es_miembro", "No eres miembro de este grupo");
+  if (m.garantiaRetirada) throw new ErrorPasanaku("garantia_ya_retirada", "Ya retiraste tu garantía");
+  return {
+    transaccion: await serializar([await ixConMiembro("retirarGarantia", grupo, g.mint, miembro)], miembro),
+    mensaje: `Retiras ${aTokens(BigInt(m.garantia.toString()))} pUSDC: lo que queda de tu garantía.`,
   };
 }
 
