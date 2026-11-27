@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// URL del backend (Vercel). Se cambia con -Ppasanaku.backend=https://... al compilar.
+val backendUrl = (project.findProperty("pasanaku.backend") as String?) ?: "https://pasanaku.vercel.app"
+val backendHost = backendUrl.substringAfter("://").substringBefore("/")
+
 android {
     namespace = "com.codealchemist.pasanaku"
     compileSdk = 37
@@ -15,6 +19,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "BACKEND_URL", "\"$backendUrl\"")
+        manifestPlaceholders["backendHost"] = backendHost
     }
 
     buildTypes {
@@ -33,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
