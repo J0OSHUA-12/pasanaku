@@ -337,6 +337,247 @@ export type Pasanaku = {
       ]
     },
     {
+      "name": "retirarGarantia",
+      "docs": [
+        "Cuando el grupo terminó, cada uno se lleva lo que quedó de su garantía."
+      ],
+      "discriminator": [
+        102,
+        152,
+        228,
+        211,
+        150,
+        174,
+        131,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "miembro",
+          "signer": true
+        },
+        {
+          "name": "grupo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  117,
+                  112,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grupo.creador",
+                "account": "grupo"
+              },
+              {
+                "kind": "account",
+                "path": "grupo.id",
+                "account": "grupo"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "grupo"
+          ]
+        },
+        {
+          "name": "boveda",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  118,
+                  101,
+                  100,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grupo"
+              }
+            ]
+          }
+        },
+        {
+          "name": "cuentaMiembro",
+          "docs": [
+            "La garantía vuelve a una cuenta del mismo miembro, nunca a otra."
+          ],
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "salir",
+      "docs": [
+        "Mientras el grupo está abierto, un miembro puede salir y llevarse su garantía."
+      ],
+      "discriminator": [
+        130,
+        25,
+        109,
+        127,
+        60,
+        71,
+        186,
+        50
+      ],
+      "accounts": [
+        {
+          "name": "miembro",
+          "signer": true
+        },
+        {
+          "name": "grupo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  117,
+                  112,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grupo.creador",
+                "account": "grupo"
+              },
+              {
+                "kind": "account",
+                "path": "grupo.id",
+                "account": "grupo"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "grupo"
+          ]
+        },
+        {
+          "name": "boveda",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  111,
+                  118,
+                  101,
+                  100,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grupo"
+              }
+            ]
+          }
+        },
+        {
+          "name": "cuentaMiembro",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "sortear",
+      "docs": [
+        "Modo Sorteo: cuando el grupo se llenó y pasó el slot del sorteo, reparte los turnos al azar.",
+        "Cualquiera puede llamarla; el resultado no depende de quién ni de cuándo."
+      ],
+      "discriminator": [
+        213,
+        42,
+        6,
+        45,
+        117,
+        122,
+        144,
+        96
+      ],
+      "accounts": [
+        {
+          "name": "llamador",
+          "docs": [
+            "Cualquiera puede llamarla: el resultado no depende de quién ni de cuándo."
+          ],
+          "signer": true
+        },
+        {
+          "name": "grupo",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  117,
+                  112,
+                  111
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "grupo.creador",
+                "account": "grupo"
+              },
+              {
+                "kind": "account",
+                "path": "grupo.id",
+                "account": "grupo"
+              }
+            ]
+          }
+        },
+        {
+          "name": "slotHashes",
+          "docs": [
+            "grande para deserializarla entera."
+          ],
+          "address": "SysvarS1otHashes111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "unirse",
       "docs": [
         "Entra al grupo en un turno libre y deposita la garantía que calcula el programa."
@@ -469,6 +710,19 @@ export type Pasanaku = {
       ]
     },
     {
+      "name": "garantiaRetirada",
+      "discriminator": [
+        153,
+        36,
+        69,
+        108,
+        181,
+        154,
+        69,
+        227
+      ]
+    },
+    {
       "name": "grupoActivo",
       "discriminator": [
         65,
@@ -508,6 +762,19 @@ export type Pasanaku = {
       ]
     },
     {
+      "name": "miembroSalio",
+      "discriminator": [
+        241,
+        3,
+        7,
+        119,
+        20,
+        143,
+        98,
+        43
+      ]
+    },
+    {
       "name": "miembroUnido",
       "discriminator": [
         87,
@@ -544,6 +811,32 @@ export type Pasanaku = {
         80,
         37,
         202
+      ]
+    },
+    {
+      "name": "sorteoReprogramado",
+      "discriminator": [
+        177,
+        18,
+        216,
+        93,
+        127,
+        23,
+        210,
+        108
+      ]
+    },
+    {
+      "name": "turnosSorteados",
+      "discriminator": [
+        23,
+        115,
+        54,
+        130,
+        39,
+        241,
+        35,
+        141
       ]
     }
   ],
@@ -622,6 +915,31 @@ export type Pasanaku = {
       "code": 6014,
       "name": "desbordamiento",
       "msg": "Error de cálculo: el número es demasiado grande"
+    },
+    {
+      "code": 6015,
+      "name": "sorteoTemprano",
+      "msg": "Todavía no se puede sortear: espera unos segundos a que pase el slot del sorteo"
+    },
+    {
+      "code": 6016,
+      "name": "noHaySorteo",
+      "msg": "Este grupo no está esperando un sorteo"
+    },
+    {
+      "code": 6017,
+      "name": "grupoNoTerminado",
+      "msg": "El grupo todavía no terminó"
+    },
+    {
+      "code": 6018,
+      "name": "garantiaYaRetirada",
+      "msg": "Ya retiraste tu garantía"
+    },
+    {
+      "code": 6019,
+      "name": "noSePuedeSalir",
+      "msg": "Solo puedes salir mientras el grupo está abierto"
     }
   ],
   "types": [
@@ -665,6 +983,26 @@ export type Pasanaku = {
           },
           {
             "name": "terminado"
+          }
+        ]
+      }
+    },
+    {
+      "name": "garantiaRetirada",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grupo",
+            "type": "pubkey"
+          },
+          {
+            "name": "miembro",
+            "type": "pubkey"
+          },
+          {
+            "name": "monto",
+            "type": "u64"
           }
         ]
       }
@@ -743,9 +1081,28 @@ export type Pasanaku = {
           {
             "name": "slotObjetivo",
             "docs": [
-              "Para el sorteo con SlotHashes (pieza siguiente)."
+              "Modo Sorteo: el sorteo usa el hash del primer slot que exista desde aquí en adelante."
             ],
             "type": "u64"
+          },
+          {
+            "name": "sorteoSlot",
+            "docs": [
+              "Slot cuyo hash se usó en el sorteo (0 si no hubo sorteo). Cualquiera puede verificarlo."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "sorteoHash",
+            "docs": [
+              "Hash de ese slot."
+            ],
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
           },
           {
             "name": "faltante",
@@ -890,9 +1247,29 @@ export type Pasanaku = {
           {
             "name": "garantiaRetirada",
             "docs": [
-              "Para retirar_garantia (pieza siguiente)."
+              "Ya retiró su garantía al terminar el grupo."
             ],
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "miembroSalio",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grupo",
+            "type": "pubkey"
+          },
+          {
+            "name": "miembro",
+            "type": "pubkey"
+          },
+          {
+            "name": "garantia",
+            "type": "u64"
           }
         ]
       }
@@ -1005,9 +1382,76 @@ export type Pasanaku = {
           }
         ]
       }
+    },
+    {
+      "name": "sorteoReprogramado",
+      "docs": [
+        "El slot del sorteo ya salió de la ventana de SlotHashes: se eligió uno nuevo."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grupo",
+            "type": "pubkey"
+          },
+          {
+            "name": "slotObjetivo",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "turnosSorteados",
+      "docs": [
+        "Se sortearon los turnos con el hash de `slot`. Cualquiera puede repetir el cálculo y verificarlo."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "grupo",
+            "type": "pubkey"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "turnos",
+            "docs": [
+              "Turno de cada miembro, en el orden en que se unieron."
+            ],
+            "type": "bytes"
+          },
+          {
+            "name": "finRonda",
+            "type": "i64"
+          }
+        ]
+      }
     }
   ],
   "constants": [
+    {
+      "name": "distanciaSorteo",
+      "docs": [
+        "El sorteo usa el hash de un slot que todavía no existe cuando se llena el grupo:",
+        "slot de llenado + esta distancia (unos 4 segundos). Así nadie conoce el resultado de antemano."
+      ],
+      "type": "u64",
+      "value": "10"
+    },
     {
       "name": "duracionMax",
       "docs": [

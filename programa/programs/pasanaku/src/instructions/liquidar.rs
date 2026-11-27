@@ -128,3 +128,32 @@ pub fn liquidar_ronda<'info>(
     }
     Ok(())
 }
+
+/// Paga `monto` desde la bóveda a `destino`. Firma la PDA del grupo: solo este programa puede.
+/// La usan retirar_garantia y salir.
+pub fn pagar_desde_boveda<'info>(
+    grupo: &Account<'info, Grupo>,
+    boveda: &Account<'info, TokenAccount>,
+    mint: &Account<'info, Mint>,
+    destino: &Account<'info, TokenAccount>,
+    monto: u64,
+) -> Result<()> {
+    if monto == 0 {
+        return Ok(());
+    }
+    let creador = grupo.creador;
+    let id_bytes = grupo.id.to_le_bytes();
+    let bump = [grupo.bump];
+    let semillas: &[&[&[u8]]] = &[&[SEMILLA_GRUPO, creador.as_ref(), &id_bytes, &bump]];
+    let cuentas = TransferChecked {
+        from: boveda.to_account_info(),
+        mint: mint.to_account_info(),
+        to: destino.to_account_info(),
+        authority: grupo.to_account_info(),
+    };
+    token::transfer_checked(
+        CpiContext::new_with_signer(Token::id(), cuentas, semillas),
+        monto,
+        mint.decimals,
+    )
+}

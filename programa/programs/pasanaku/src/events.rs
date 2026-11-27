@@ -62,3 +62,35 @@ pub struct PozoPagado {
 pub struct GrupoTerminado {
     pub grupo: Pubkey,
 }
+
+/// Se sortearon los turnos con el hash de `slot`. Cualquiera puede repetir el cálculo y verificarlo.
+#[event]
+pub struct TurnosSorteados {
+    pub grupo: Pubkey,
+    pub slot: u64,
+    pub hash: [u8; 32],
+    /// Turno de cada miembro, en el orden en que se unieron.
+    pub turnos: Vec<u8>,
+    pub fin_ronda: i64,
+}
+
+/// El slot del sorteo ya salió de la ventana de SlotHashes: se eligió uno nuevo.
+#[event]
+pub struct SorteoReprogramado {
+    pub grupo: Pubkey,
+    pub slot_objetivo: u64,
+}
+
+#[event]
+pub struct GarantiaRetirada {
+    pub grupo: Pubkey,
+    pub miembro: Pubkey,
+    pub monto: u64,
+}
+
+#[event]
+pub struct MiembroSalio {
+    pub grupo: Pubkey,
+    pub miembro: Pubkey,
+    pub garantia: u64,
+}

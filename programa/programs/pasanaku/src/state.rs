@@ -7,7 +7,7 @@ use crate::error::PasanakuError;
 pub enum Modo {
     /// Cada uno elige un turno libre al unirse.
     TurnoElegido,
-    /// Los turnos se sortean al llenarse el grupo (pieza siguiente; hoy crear_grupo lo rechaza).
+    /// Los turnos se sortean al llenarse el grupo (instrucción `sortear`).
     Sorteo,
 }
 
@@ -42,7 +42,7 @@ pub struct Miembro {
     /// Ya cobró su pozo.
     pub cobrado: bool,
     pub veces_moroso: u8,
-    /// Para retirar_garantia (pieza siguiente).
+    /// Ya retiró su garantía al terminar el grupo.
     pub garantia_retirada: bool,
 }
 
@@ -65,8 +65,12 @@ pub struct Grupo {
     pub ronda_actual: u8,
     /// Momento (unix, segundos) en que vence la ronda actual.
     pub fin_ronda: i64,
-    /// Para el sorteo con SlotHashes (pieza siguiente).
+    /// Modo Sorteo: el sorteo usa el hash del primer slot que exista desde aquí en adelante.
     pub slot_objetivo: u64,
+    /// Slot cuyo hash se usó en el sorteo (0 si no hubo sorteo). Cualquiera puede verificarlo.
+    pub sorteo_slot: u64,
+    /// Hash de ese slot.
+    pub sorteo_hash: [u8; 32],
     /// Suma de lo que las garantías no alcanzaron a cubrir (caso extremo; normalmente 0).
     pub faltante: u64,
     pub bump: u8,
@@ -112,6 +116,20 @@ impl Grupo {
     pub fn faltan_pagar(&self) -> u8 {
         self.miembros.iter().filter(|m| !m.pagado).count() as u8
     }
+}
+
+/// Mezcla los turnos 0..n con Fisher-Yates usando la semilla del sorteo.
+/// Cada paso usa su propio trozo de 8 bytes de la semilla (con 5 miembros hacen falta 4 pasos;
+/// la semilla tiene 32 bytes = 4 trozos). Devuelve el turno de cada miembro, en el orden en que se unieron.
+pub fn sortear_turnos(semilla: &[u8; 32], n: usize) -> Vec<u8> {
+    let mut turnos: Vec<u8> = (0..n as u8).collect();
+    for (paso, i) in (1..n).rev().enumerate() {
+        let k = (paso % 4) * 8;
+        let azar = u64::from_le_bytes(semilla[k..k + 8].try_into().unwrap());
+        let j = (azar % (i as u64 + 1)) as usize;
+        turnos.swap(i, j);
+    }
+    turnos
 }
 
 /// Suma que falla con un error en vez de dar la vuelta.
