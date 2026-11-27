@@ -56,4 +56,20 @@ pub mod pasanaku {
     pub fn cubrir_moroso(ctx: Context<CubrirMoroso>, ronda: u8) -> Result<()> {
         instructions::cubrir_moroso::handle_cubrir_moroso(ctx, ronda)
     }
+
+    /// Modo Sorteo: cuando el grupo se llenó y pasó el slot del sorteo, reparte los turnos al azar.
+    /// Cualquiera puede llamarla; el resultado no depende de quién ni de cuándo.
+    pub fn sortear(ctx: Context<Sortear>) -> Result<()> {
+        instructions::sortear::handle_sortear(ctx)
+    }
+
+    /// Cuando el grupo terminó, cada uno se lleva lo que quedó de su garantía.
+    pub fn retirar_garantia(ctx: Context<RetirarGarantia>) -> Result<()> {
+        instructions::retirar_garantia::handle_retirar_garantia(ctx)
+    }
+
+    /// Mientras el grupo está abierto, un miembro puede salir y llevarse su garantía.
+    pub fn salir(ctx: Context<Salir>) -> Result<()> {
+        instructions::salir::handle_salir(ctx)
+    }
 }

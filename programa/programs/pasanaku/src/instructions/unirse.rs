@@ -126,7 +126,7 @@ pub fn handle_unirse(ctx: Context<Unirse>, nombre: String, turno: Option<u8>) ->
             Modo::Sorteo => {
                 // Pieza siguiente: el sorteo usará el hash de un slot futuro.
                 grupo.estado = Estado::Sorteando;
-                grupo.slot_objetivo = Clock::get()?.slot + 10;
+                grupo.slot_objetivo = Clock::get()?.slot + DISTANCIA_SORTEO;
             }
         }
     }

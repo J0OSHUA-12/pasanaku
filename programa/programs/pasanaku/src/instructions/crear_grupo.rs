@@ -60,8 +60,6 @@ pub fn handle_crear_grupo(
         aporte.checked_mul(max_miembros as u64).is_some(),
         PasanakuError::Desbordamiento
     );
-    // El sorteo llega en la pieza siguiente.
-    require!(modo == Modo::TurnoElegido, PasanakuError::ModoNoDisponible);
 
     let grupo = &mut ctx.accounts.grupo;
     grupo.creador = ctx.accounts.creador.key();
@@ -75,6 +73,8 @@ pub fn handle_crear_grupo(
     grupo.ronda_actual = 0;
     grupo.fin_ronda = 0;
     grupo.slot_objetivo = 0;
+    grupo.sorteo_slot = 0;
+    grupo.sorteo_hash = [0; 32];
     grupo.faltante = 0;
     grupo.bump = ctx.bumps.grupo;
     grupo.bump_boveda = ctx.bumps.boveda;

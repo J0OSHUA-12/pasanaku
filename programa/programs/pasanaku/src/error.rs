@@ -34,4 +34,14 @@ pub enum PasanakuError {
     BeneficiarioIncorrecto,
     #[msg("Error de cálculo: el número es demasiado grande")]
     Desbordamiento,
+    #[msg("Todavía no se puede sortear: espera unos segundos a que pase el slot del sorteo")]
+    SorteoTemprano,
+    #[msg("Este grupo no está esperando un sorteo")]
+    NoHaySorteo,
+    #[msg("El grupo todavía no terminó")]
+    GrupoNoTerminado,
+    #[msg("Ya retiraste tu garantía")]
+    GarantiaYaRetirada,
+    #[msg("Solo puedes salir mientras el grupo está abierto")]
+    NoSePuedeSalir,
 }

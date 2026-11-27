@@ -12,8 +12,9 @@ use {
     },
     litesvm::LiteSVM,
     pasanaku::{
+        constants::{DISTANCIA_SORTEO, SYSVAR_SLOT_HASHES},
         error::PasanakuError,
-        state::{Estado, Grupo, Modo},
+        state::{sortear_turnos, Estado, Grupo, Modo, SIN_TURNO},
     },
     solana_keypair::Keypair,
     solana_message::{Message, VersionedMessage},
@@ -391,7 +392,8 @@ fn errores_al_crear() {
     espera_error(m.crear(&ana, 1, UNO, 1, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
     espera_error(m.crear(&ana, 1, 0, 3, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
     espera_error(m.crear(&ana, 1, UNO, 3, 5, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
-    espera_error(m.crear(&ana, 1, UNO, 3, DURACION, Modo::Sorteo).map(|_| ()), PasanakuError::ModoNoDisponible);
+    // El modo Sorteo ya está disponible.
+    m.crear(&ana, 2, UNO, 3, DURACION, Modo::Sorteo).unwrap();
     espera_error(m.crear(&ana, 1, u64::MAX / 2, 3, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::Desbordamiento);
 }
 
@@ -433,4 +435,214 @@ fn errores_al_unirse_y_aportar() {
     // Con la cuenta correcta, sí.
     m.aportar(&g, &carlos, &carlos.cuenta, 0).unwrap();
     assert_eq!(m.grupo(&g).ronda_actual, 1);
+}
+
+// ---------- Pieza 2: sorteo, salir y retirar la garantía ----------
+
+/// Pone en la sysvar SlotHashes las entradas dadas (de la más nueva a la más vieja, como en la red).
+fn poner_slot_hashes(svm: &mut LiteSVM, entradas: &[(u64, [u8; 32])]) {
+    let mut data = Vec::with_capacity(8 + entradas.len() * 40);
+    data.extend_from_slice(&(entradas.len() as u64).to_le_bytes());
+    for (slot, hash) in entradas {
+        data.extend_from_slice(&slot.to_le_bytes());
+        data.extend_from_slice(hash);
+    }
+    svm.set_account(
+        SYSVAR_SLOT_HASHES,
+        solana_account::Account {
+            lamports: 1_000_000_000,
+            data,
+            owner: Pubkey::from_str_const("Sysvar1111111111111111111111111111111111111"),
+            executable: false,
+            rent_epoch: 0,
+        },
+    )
+    .unwrap();
+}
+
+fn poner_slot(svm: &mut LiteSVM, slot: u64) {
+    let mut reloj: Clock = svm.get_sysvar();
+    reloj.slot = slot;
+    svm.set_sysvar(&reloj);
+}
+
+impl Mundo {
+    fn sortear(&mut self, g: &Pubkey, llamador: &Persona) -> Result<(), String> {
+        let ix = Instruction::new_with_bytes(
+            pasanaku::ID,
+            &pasanaku::instruction::Sortear {}.data(),
+            pasanaku::accounts::Sortear {
+                llamador: llamador.kp.pubkey(),
+                grupo: *g,
+                slot_hashes: SYSVAR_SLOT_HASHES,
+            }
+            .to_account_metas(None),
+        );
+        enviar(&mut self.svm, &[ix], &llamador.kp, &[])
+    }
+
+    fn retirar(&mut self, g: &Pubkey, p: &Persona) -> Result<(), String> {
+        let ix = Instruction::new_with_bytes(
+            pasanaku::ID,
+            &pasanaku::instruction::RetirarGarantia {}.data(),
+            pasanaku::accounts::RetirarGarantia {
+                miembro: p.kp.pubkey(),
+                grupo: *g,
+                mint: self.mint,
+                boveda: pda_boveda(g),
+                cuenta_miembro: p.cuenta,
+                token_program: TOKEN,
+            }
+            .to_account_metas(None),
+        );
+        enviar(&mut self.svm, &[ix], &p.kp, &[])
+    }
+
+    fn salir(&mut self, g: &Pubkey, p: &Persona) -> Result<(), String> {
+        let ix = Instruction::new_with_bytes(
+            pasanaku::ID,
+            &pasanaku::instruction::Salir {}.data(),
+            pasanaku::accounts::Salir {
+                miembro: p.kp.pubkey(),
+                grupo: *g,
+                mint: self.mint,
+                boveda: pda_boveda(g),
+                cuenta_miembro: p.cuenta,
+                token_program: TOKEN,
+            }
+            .to_account_metas(None),
+        );
+        enviar(&mut self.svm, &[ix], &p.kp, &[])
+    }
+}
+
+/// El pasanaku de siempre: los turnos se sortean con el hash de un slot futuro.
+#[test]
+fn sorteo_con_slot_hashes() {
+    let mut m = Mundo::nuevo();
+    let ana = m.persona(10 * UNO);
+    let carlos = m.persona(10 * UNO);
+    let beto = m.persona(10 * UNO);
+    let g = m.crear(&ana, 1, UNO, 3, DURACION, Modo::Sorteo).unwrap();
+
+    // En modo Sorteo nadie sabe su turno: todos dejan (n−1) × aporte, y el turno pedido no cuenta.
+    m.unirse(&g, &ana, "Ana", None).unwrap();
+    espera_error(m.sortear(&g, &ana), PasanakuError::NoHaySorteo);
+    m.unirse(&g, &carlos, "Carlos", Some(0)).unwrap();
+    m.unirse(&g, &beto, "Beto", None).unwrap();
+    let grupo = m.grupo(&g);
+    assert_eq!(grupo.estado, Estado::Sorteando);
+    assert!(grupo.miembros.iter().all(|x| x.turno == SIN_TURNO && x.garantia == 2 * UNO));
+    assert_eq!(m.saldo(&pda_boveda(&g)), 6 * UNO);
+    espera_error(m.aportar(&g, &ana, &ana.cuenta, 0), PasanakuError::GrupoNoActivo);
+    let objetivo = grupo.slot_objetivo;
+
+    // 1. El slot objetivo todavía no existe: hay que esperar.
+    poner_slot_hashes(&mut m.svm, &[(objetivo - 1, [1; 32]), (objetivo - 2, [2; 32])]);
+    espera_error(m.sortear(&g, &beto), PasanakuError::SorteoTemprano);
+
+    // 2. Pasó demasiado tiempo: el objetivo salió de la ventana y el sorteo se reprograma.
+    poner_slot(&mut m.svm, objetivo + 1000);
+    poner_slot_hashes(&mut m.svm, &[(objetivo + 999, [3; 32]), (objetivo + 600, [4; 32])]);
+    m.sortear(&g, &beto).unwrap();
+    let grupo = m.grupo(&g);
+    assert_eq!(grupo.estado, Estado::Sorteando);
+    assert_eq!(grupo.slot_objetivo, objetivo + 1000 + DISTANCIA_SORTEO);
+    let objetivo = grupo.slot_objetivo;
+
+    // 3. El slot objetivo se saltó: se usa el primero que existe después (objetivo + 1), no otro.
+    let hash_bueno = [7u8; 32];
+    poner_slot_hashes(
+        &mut m.svm,
+        &[(objetivo + 3, [9; 32]), (objetivo + 1, hash_bueno), (objetivo - 1, [8; 32])],
+    );
+    m.sortear(&g, &carlos).unwrap();
+    let grupo = m.grupo(&g);
+    assert_eq!(grupo.estado, Estado::Activo);
+    assert_eq!(grupo.sorteo_slot, objetivo + 1);
+    assert_eq!(grupo.sorteo_hash, hash_bueno);
+
+    // Cualquiera puede repetir el cálculo y verificar los turnos.
+    let mut semilla = hash_bueno;
+    for (s, b) in semilla.iter_mut().zip(g.to_bytes().iter()) {
+        *s ^= b;
+    }
+    let turnos: Vec<u8> = grupo.miembros.iter().map(|x| x.turno).collect();
+    assert_eq!(turnos, sortear_turnos(&semilla, 3));
+    let mut ordenados = turnos.clone();
+    ordenados.sort();
+    assert_eq!(ordenados, vec![0, 1, 2], "cada turno sale una sola vez");
+    espera_error(m.sortear(&g, &carlos), PasanakuError::NoHaySorteo);
+
+    // 4. La ronda 0 funciona con los turnos sorteados.
+    let personas = [&ana, &carlos, &beto]; // en el orden en que se unieron
+    let primero = personas[turnos.iter().position(|&t| t == 0).unwrap()];
+    let antes = m.saldo(&primero.cuenta);
+    for p in personas {
+        m.aportar(&g, p, &primero.cuenta, 0).unwrap();
+    }
+    assert_eq!(m.saldo(&primero.cuenta), antes - UNO + 3 * UNO);
+    assert_eq!(m.grupo(&g).ronda_actual, 1);
+}
+
+/// Los turnos sorteados siempre son una permutación, para cualquier semilla y tamaño.
+#[test]
+fn sortear_turnos_es_permutacion() {
+    for n in 2..=5usize {
+        for k in 0..200u32 {
+            let mut semilla = [0u8; 32];
+            for (i, b) in semilla.iter_mut().enumerate() {
+                *b = (k.wrapping_mul(2654435761).wrapping_add(i as u32 * 40503) >> 7) as u8;
+            }
+            let mut t = sortear_turnos(&semilla, n);
+            t.sort();
+            assert_eq!(t, (0..n as u8).collect::<Vec<u8>>());
+        }
+    }
+}
+
+/// Salir antes de que se llene, y retirar la garantía al terminar.
+#[test]
+fn salir_y_retirar_garantia() {
+    let mut m = Mundo::nuevo();
+    let ana = m.persona(10 * UNO);
+    let beto = m.persona(10 * UNO);
+    let intruso = m.persona(10 * UNO);
+    let g = m.crear(&ana, 1, UNO, 2, DURACION, Modo::TurnoElegido).unwrap();
+
+    // Con 2 miembros, la garantía es 1 en los dos turnos.
+    m.unirse(&g, &ana, "Ana", Some(0)).unwrap();
+    assert_eq!(m.saldo(&ana.cuenta), 9 * UNO);
+    espera_error(m.salir(&g, &intruso), PasanakuError::NoEsMiembro);
+    // Ana se arrepiente: recupera su garantía y su turno queda libre.
+    m.salir(&g, &ana).unwrap();
+    assert_eq!(m.saldo(&ana.cuenta), 10 * UNO);
+    assert!(m.grupo(&g).miembros.is_empty());
+
+    m.unirse(&g, &beto, "Beto", Some(0)).unwrap();
+    m.unirse(&g, &ana, "Ana", Some(1)).unwrap();
+    assert_eq!(m.grupo(&g).estado, Estado::Activo);
+    espera_error(m.salir(&g, &ana), PasanakuError::NoSePuedeSalir);
+    espera_error(m.retirar(&g, &ana), PasanakuError::GrupoNoTerminado);
+    espera_error(m.sortear(&g, &ana), PasanakuError::NoHaySorteo);
+
+    // Ronda 0: cobra Beto. Ronda 1: Beto no paga; su garantía cubre y Ana cobra igual.
+    m.aportar(&g, &ana, &beto.cuenta, 0).unwrap();
+    m.aportar(&g, &beto, &beto.cuenta, 0).unwrap();
+    m.aportar(&g, &ana, &ana.cuenta, 1).unwrap();
+    adelantar_reloj(&mut m.svm, DURACION + 1);
+    m.cubrir(&g, &ana, &ana.cuenta, 1).unwrap();
+    assert_eq!(m.grupo(&g).estado, Estado::Terminado);
+    assert_eq!(m.saldo(&pda_boveda(&g)), UNO, "solo queda la garantía de Ana");
+
+    // Al terminar: Ana recupera su garantía; a Beto no le queda nada (la usó para pagar lo que debía).
+    let antes = m.saldo(&ana.cuenta);
+    m.retirar(&g, &ana).unwrap();
+    assert_eq!(m.saldo(&ana.cuenta), antes + UNO);
+    espera_error(m.retirar(&g, &ana), PasanakuError::GarantiaYaRetirada);
+    espera_error(m.retirar(&g, &intruso), PasanakuError::NoEsMiembro);
+    let antes = m.saldo(&beto.cuenta);
+    m.retirar(&g, &beto).unwrap();
+    assert_eq!(m.saldo(&beto.cuenta), antes);
+    assert_eq!(m.saldo(&pda_boveda(&g)), 0, "la bóveda queda vacía");
 }
