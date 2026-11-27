@@ -23,6 +23,8 @@ const WALLET = process.env.WALLET ?? path.join(os.homedir(), ".config/solana/id.
 const pagador = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(WALLET, "utf8"))));
 const conn = conexion();
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// El RPC público de Devnet corta con 429 si mandamos muy seguido: pausa después de cada transacción.
+const PAUSA = Number(process.env.PAUSA ?? 2500);
 
 function verificar(cond: boolean, msg: string) {
   if (!cond) throw new Error("FALLÓ: " + msg);
@@ -35,6 +37,7 @@ async function firmarYEnviar(armada: TxArmada, kp: Keypair): Promise<string> {
   tx.partialSign(kp);
   const firma = await conn.sendRawTransaction(tx.serialize());
   await conn.confirmTransaction(firma, "confirmed");
+  await dormir(PAUSA);
   return firma;
 }
 
@@ -62,12 +65,13 @@ async function main() {
     const ata = await getOrCreateAssociatedTokenAccount(conn, pagador, mint, kp.publicKey);
     await mintTo(conn, pagador, mint, ata.address, pagador, 10_000_000n);
     gente[nombre] = kp;
+    await dormir(PAUSA);
   }
   const { Ana: ana, Carlos: carlos, Beto: beto } = gente;
   const w = (kp: Keypair) => kp.publicKey.toBase58();
 
   // Ana crea el grupo y se une en la misma transacción (turno 3, contado desde 0 es el 2).
-  const creado = await armarCrear({ wallet: w(ana), mint: mint.toBase58(), aporte: 1, maxMiembros: 3, duracionRonda: 15, nombre: "Ana", turno: 2 });
+  const creado = await armarCrear({ wallet: w(ana), mint: mint.toBase58(), aporte: 1, maxMiembros: 3, duracionRonda: 45, nombre: "Ana", turno: 2 });
   console.log(creado.mensaje);
   await firmarYEnviar(creado, ana);
   const grupo = creado.grupo;
@@ -100,7 +104,9 @@ async function main() {
   await esperaError(armarCubrir({ wallet: w(beto), grupo }), "ronda_no_vencida");
   g = await leerGrupo(grupo);
   verificar(g.faltanPagar.join(",") === "Carlos", "solo falta Carlos");
-  await dormir((g.segundosRestantes + 3) * 1000);
+  // segundosRestantes usa la hora de la cadena; se repite hasta que la cadena diga que venció.
+  while ((g = await leerGrupo(grupo)).segundosRestantes > 0) await dormir((g.segundosRestantes + 2) * 1000);
+  await dormir(PAUSA);
   const cubrir = await armarCubrir({ wallet: w(beto), grupo });
   console.log(" ", cubrir.mensaje);
   await firmarYEnviar(cubrir, beto);

@@ -1,6 +1,6 @@
 // Lee la cuenta Grupo de la cadena y la devuelve en JSON legible para la app y el Blink.
 
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
 import { getAccount } from "@solana/spl-token";
 import { ErrorPasanaku } from "./errores.js";
 import { aTokens, conexion, garantiaTurno, parsearDireccion, pdaBoveda, programa } from "./programa.js";
@@ -41,6 +41,17 @@ export interface GrupoJson {
   saldoBoveda: number;
 }
 
+/**
+ * Hora de la cadena (unix, en segundos): la misma que usa el programa para decidir si venció la ronda.
+ * En Devnet puede ir varios segundos atrás del reloj real, así que no usamos Date.now().
+ */
+export async function horaCadena(): Promise<number> {
+  const info = await conexion().getAccountInfo(SYSVAR_CLOCK_PUBKEY);
+  if (!info) return Math.floor(Date.now() / 1000);
+  // Clock: slot u64, epoch_start_timestamp i64, epoch u64, leader_schedule_epoch u64, unix_timestamp i64.
+  return Number(info.data.readBigInt64LE(32));
+}
+
 /** Datos crudos del grupo, para los armadores de transacciones. */
 export async function leerGrupoCrudo(grupo: PublicKey) {
   const g = await programa().account.grupo.fetchNullable(grupo);
@@ -71,7 +82,7 @@ export async function leerGrupo(direccion: unknown): Promise<GrupoJson> {
   const ocupados = new Set(miembros.map((m) => m.turno));
   const turnos = Array.from({ length: g.maxMiembros }, (_, i) => i);
   const finRonda = g.finRonda.toNumber();
-  const ahora = Math.floor(Date.now() / 1000);
+  const ahora = await horaCadena();
 
   return {
     direccion: pk.toBase58(),

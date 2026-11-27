@@ -1,11 +1,14 @@
 // Armadores de transacciones SIN FIRMAR. La app (o el Blink) las firma con la wallet del usuario.
 // Antes de armar, se validan las reglas del programa para dar errores claros en español.
 
-import { BN } from "@anchor-lang/core";
+import anchor from "@anchor-lang/core";
+
+// @anchor-lang/core es CommonJS: en ESM (Node y Vercel) BN solo llega por el export por defecto.
+const { BN } = anchor;
 import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { ErrorPasanaku } from "./errores.js";
-import { leerGrupoCrudo } from "./leer.js";
+import { horaCadena, leerGrupoCrudo } from "./leer.js";
 import {
   UNIDAD,
   aTokens,
@@ -185,7 +188,7 @@ export async function armarCubrir(body: Record<string, unknown>): Promise<TxArma
   const grupo = parsearDireccion(body.grupo, "grupo");
   const g = await leerGrupoCrudo(grupo);
   if (g.estado !== "activo") throw new ErrorPasanaku("grupo_no_activo", "El grupo no está activo");
-  const restante = g.finRonda.toNumber() - Math.floor(Date.now() / 1000);
+  const restante = g.finRonda.toNumber() - (await horaCadena());
   if (restante > 0) {
     throw new ErrorPasanaku("ronda_no_vencida", `La ronda todavía no venció. Faltan ${restante} segundos.`);
   }
