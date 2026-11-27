@@ -1,0 +1,14 @@
+{
+  "name": "pasanaku-prueba-devnet",
+  "private": true,
+  "type": "module",
+  "description": "Prueba de punta a punta del programa Pasanaku en Devnet",
+  "scripts": {
+    "prueba": "node prueba-devnet.mjs"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@solana/spl-token": "^0.4.13",
+    "@solana/web3.js": "^1.98.4"
+  }
+}
