@@ -268,7 +268,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun EstadoGrupo(g: Grupo) {
         val (titulo, detalle) = when (g.estado) {
-            "abierto" -> "Esperando gente" to "Faltan ${g.maxMiembros - g.miembros.size}. Comparte el enlace."
+            "abierto" -> (g.maxMiembros - g.miembros.size).let { f -> "Esperando gente" to "${if (f == 1) "Falta" else "Faltan"} $f. Comparte el enlace." }
             "sorteando" -> "¡Grupo lleno!" to "Los turnos se sortean con un bloque de Solana que nadie conocía."
             "activo" -> {
                 val quien = g.beneficiario?.nombre ?: "—"

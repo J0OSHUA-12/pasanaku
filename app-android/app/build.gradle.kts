@@ -23,14 +23,25 @@ android {
         manifestPlaceholders["backendHost"] = backendHost
     }
 
+    // Firma de release: la llave y las contraseñas llegan por variables de entorno y nunca entran al repo:
+    // ORG_GRADLE_PROJECT_pasanakuKeystore, ..._pasanakuStorePassword, ..._pasanakuKeyPassword.
+    val keystore = project.findProperty("pasanakuKeystore") as String?
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = project.findProperty("pasanakuStorePassword") as String?
+                keyAlias = "pasanaku"
+                keyPassword = project.findProperty("pasanakuKeyPassword") as String?
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            // Sin minificar: R8 puede quitar clases que la librería de la wallet usa por reflexión.
+            isMinifyEnabled = false
+            if (keystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
