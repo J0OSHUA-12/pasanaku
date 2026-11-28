@@ -1,5 +1,7 @@
 # Pasanaku antifraude
 
+![Pasanaku: nadie puede irse con la plata](backend/public/og.png)
+
 Un pasanaku (ahorro rotativo entre amigos o familia) donde nadie puede irse con la plata.
 El dinero no lo guarda ninguna persona: lo guarda un programa en Solana.
 
@@ -20,7 +22,7 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 ## Pruébalo (Devnet)
 
 1. Instala **Phantom** en Android y activa el modo de pruebas: *Settings → Developer Settings → Testnet Mode → Solana Devnet*.
-2. Instala el APK de la app desde [Releases](../../releases).
+2. Instala el APK de la app desde [Releases](../../releases/latest).
 3. En la app:
    - Conecta Phantom y toca **Pedir pUSDC de prueba**.
    - Crea un pasanaku y comparte el enlace por WhatsApp. Los demás se unen desde su teléfono.
@@ -30,6 +32,17 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 
 - Backend: https://pasanaku-chi.vercel.app
 - Video demo: _pendiente_
+
+## Así se ve
+
+| | | |
+| :---: | :---: | :---: |
+| ![Portada](docs/capturas/portada.png) | ![Crear un pasanaku](docs/capturas/crear.png) | ![Esperando gente](docs/capturas/espera.png) |
+| Portada | Crear un pasanaku | Esperando gente |
+| ![Sorteo](docs/capturas/sorteo.png) | ![La garantía cubre al moroso](docs/capturas/moroso.png) | ![Cobro](docs/capturas/cobro.png) |
+| El sorteo gira y frena en quien cobra primero | Carlos no pagó: su garantía cubre su aporte | Cobro con confeti |
+
+Diseño "aguayo moderno": base de noche y oro, con los colores del aguayo en los acentos. La app se mueve con sentido: cuenta regresiva en anillo, monedas que caen en la bóveda, avisos cuando alguien aporta o cobra, la ruleta del sorteo y confeti cuando se paga el pozo. Si Android tiene "Quitar animaciones" activado, las animaciones decorativas se apagan.
 
 ## Desplegado en Devnet
 
@@ -117,6 +130,8 @@ Usamos asistentes de IA (Claude, Codex y Gemini) para programar y revisar códig
 ## Licencia
 
 MIT. Ver [LICENSE](LICENSE).
+
+La app usa la tipografía IBM Plex (licencia OFL) y los íconos de Phosphor Icons (licencia MIT). Sus licencias están en [app-android/licencias](app-android/licencias).
 
 ## Equipo
 
