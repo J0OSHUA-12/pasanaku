@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.codealchemist.pasanaku",
+    "sha256_cert_fingerprints": [
+      "BE:25:26:0B:61:5B:19:60:B4:50:76:77:98:A9:22:59:6B:F3:4C:D1:6D:28:A1:24:1E:88:8E:E4:6B:0B:E3:A6",
+      "D9:17:2C:0A:3B:BC:B5:98:B2:2D:45:D7:D0:BC:70:16:F3:76:45:C5:3D:D4:F5:3B:DD:CC:5E:2B:B3:D2:C8:94"
+    ]
+  }
+}]
