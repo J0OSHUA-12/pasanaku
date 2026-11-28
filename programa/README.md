@@ -8,7 +8,7 @@ El programa guarda la plata y las reglas del pasanaku. Nadie, ni el creador del 
 
 | Cuenta | Dirección (PDA) | Qué guarda |
 | --- | --- | --- |
-| `Grupo` | semillas `"grupo"`, creador, id (u64, little endian) | aporte, número de miembros, modo de turnos, estado, ronda actual, fin de la ronda y la lista de miembros (máximo 5) |
+| `Grupo` | semillas `"grupo"`, creador, id (u64, little endian) | aporte, número de miembros, modo de turnos, estado, ronda actual, fin de la ronda y la lista de miembros (máximo 10) y el tope de garantía |
 | Bóveda | semillas `"boveda"`, grupo | cuenta de tokens cuya dueña es la PDA del grupo. Aquí entran garantías y aportes |
 
 Una PDA es una dirección sin llave privada. Solo el programa puede firmar por ella, por eso la bóveda es segura.
@@ -17,7 +17,7 @@ Cada miembro guarda: wallet, nombre (hasta 20 bytes), turno, garantía disponibl
 
 ## Las instrucciones
 
-1. **`crear_grupo(id, aporte, max_miembros, duracion_ronda, modo)`**: crea el grupo y la bóveda. Valida de 2 a 5 miembros, aporte mayor que cero y rondas de 10 segundos a 31 días. El creador no recibe ningún poder especial; si quiere participar, se une como cualquiera.
+1. **`crear_grupo(id, aporte, max_miembros, duracion_ronda, modo, garantia_rondas)`**: crea el grupo y la bóveda. Valida de 2 a 10 miembros, un tope de garantía de 0 (completa) a n − 1 cuotas, aporte mayor que cero y rondas de 10 segundos a 31 días. El creador no recibe ningún poder especial; si quiere participar, se une como cualquiera.
 2. **`unirse(nombre, turno)`**: el miembro elige un turno libre y deposita la garantía que calcula el programa. Cuando se llena el grupo, arranca la ronda 0 y su reloj.
 3. **`aportar(ronda)`**: el miembro paga su aporte a la bóveda. Si era el último que faltaba, en la misma transacción se paga el pozo al que le toca. Se pide el número de ronda para que una transacción vieja no pague la ronda siguiente sin querer.
 4. **`cubrir_moroso(ronda)`**: cuando vence la ronda, cualquiera puede llamarla. La garantía de cada uno que no pagó pone su aporte y se paga el pozo.
@@ -38,6 +38,15 @@ Con 3 miembros y 1 de aporte, los turnos 0, 1 y 2 dejan 2, 1 y 2. Por eso "nadie
 **Regla del descuento:** si alguien usa su garantía antes de cobrar, esa parte queda como deuda. Al cobrar, se le descuenta del pozo y vuelve a su garantía. Así la garantía siempre alcanza para lo que falta.
 
 Caso extremo: si una garantía no alcanzara, se paga lo que haya y la diferencia queda registrada en `faltante`. El grupo nunca queda trabado.
+
+## Garantía blindada o de confianza
+
+`garantia_rondas` elige el tope:
+
+- **0 = blindada:** la garantía escalonada de arriba, completa. Nadie pierde nunca.
+- **k > 0 = de confianza:** cada uno deja como máximo k cuotas: `garantía = mín(fórmula, k) × aporte`. Los primeros turnos reciben su plata casi como un préstamo sin intereses, como en el pasanaku de siempre. Si alguien debe más que su garantía, el que cobra recibe menos y la diferencia queda en `faltante`, a la vista de todos.
+
+El campo `garantia_rondas` va al final de la cuenta `Grupo`: los grupos creados antes se siguen leyendo (allí vale 0, blindada).
 
 ## Qué protege el programa
 

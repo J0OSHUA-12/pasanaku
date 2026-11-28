@@ -8,7 +8,9 @@ El dinero no lo guarda ninguna persona: lo guarda un programa en Solana.
 - Al unirse, cada uno deja una **garantía** en una bóveda que solo controla el programa.
 - Cada ronda todos aportan, y el pozo llega **solo** al que le toca.
 - Si alguien no paga, **su garantía paga por él**, y el que cobra recibe igual.
-- Los turnos se eligen al unirse o se sortean, como en el pasanaku de siempre. El sorteo usa un bloque de Solana que nadie conocía, así que cualquiera puede comprobarlo.
+- El grupo elige la garantía: **blindada** (cubre todo, nadie pierde nunca) o **de confianza** (solo algunas cuotas, para que los primeros turnos reciban su plata casi como un préstamo sin intereses, como en el pasanaku de siempre).
+- Los turnos se eligen al unirse o se sortean. El sorteo usa un bloque de Solana que nadie conocía, así que cualquiera puede comprobarlo.
+- Grupos de 2 a 10 personas, con cuotas diarias, semanales, quincenales o mensuales (y una de 1 minuto para la demo).
 
 ## El problema
 
@@ -19,15 +21,20 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 
 **Usuario:** grupos de vecinos, comerciantes, compañeros de trabajo y familias que ya hacen pasanaku con efectivo o con QR.
 
+**Qué hay hoy:** el Pasanaku digital de BancoSol, Juntemos, PasanaQ (ahora Sommos) y otras apps llevan la cuenta o mueven la plata entre cuentas, pero ninguna garantiza el pago: todas aclaran que no responden si alguien deja de pagar. Pasanaku es la primera que lo **garantiza con reglas que nadie puede saltarse**.
+
+**Por qué en dólares digitales:** la inflación de 2025 en Bolivia (20 %) castiga a los últimos turnos: cuando les toca, la plata compra menos. Con un dólar digital (USDC; en Devnet, pUSDC de prueba) el pozo mantiene su valor y no hace falta conseguir billetes.
+
 ## Pruébalo (Devnet)
 
 1. Instala **Phantom** en Android y activa el modo de pruebas: *Settings → Developer Settings → Testnet Mode → Solana Devnet*.
 2. Instala el APK de la app desde [Releases](../../releases/latest).
 3. En la app:
+   - Al abrirla, un tutorial de 5 pasos explica cómo funciona. Después, el menú de abajo: **Inicio · Mis pasanakus · Crear · Ayuda**.
    - Conecta Phantom y toca **Pedir pUSDC de prueba**.
-   - Crea un pasanaku y comparte el enlace por WhatsApp. Los demás se unen desde su teléfono.
+   - Crea un pasanaku (cuota, frecuencia, personas, sorteo o turno elegido, garantía blindada o de confianza) y comparte las reglas y el enlace por WhatsApp. Los demás se unen desde su teléfono.
    - Con el grupo lleno, se sortean los turnos y cada ronda todos aportan.
-   - Si la ronda vence y alguien no pagó, cualquiera toca **cobrar con la garantía** y el pozo se paga igual.
+   - Si la ronda vence y alguien no pagó, cualquiera toca **Cubrir con la garantía** y el pozo se paga igual.
    - Cada teléfono lo anuncia en voz alta ("Ana no pagó. Su garantía cubrió el aporte…").
 
 - Backend: https://pasanaku-chi.vercel.app
@@ -37,12 +44,12 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 
 | | | |
 | :---: | :---: | :---: |
-| ![Portada](docs/capturas/portada.png) | ![Crear un pasanaku](docs/capturas/crear.png) | ![Esperando gente](docs/capturas/espera.png) |
-| Portada | Crear un pasanaku | Esperando gente |
-| ![Sorteo](docs/capturas/sorteo.png) | ![La garantía cubre al moroso](docs/capturas/moroso.png) | ![Cobro](docs/capturas/cobro.png) |
-| El sorteo gira y frena en quien cobra primero | Carlos no pagó: su garantía cubre su aporte | Cobro con confeti |
+| ![Tutorial](docs/capturas/tutorial.png) | ![Inicio](docs/capturas/inicio.png) | ![Crear con garantía de confianza](docs/capturas/crear.png) |
+| Tutorial de bienvenida | Inicio y menú | Garantía blindada o de confianza |
+| ![Esperando gente](docs/capturas/grupo.png) | ![Sorteo](docs/capturas/sorteo.png) | ![Ronda activa](docs/capturas/ronda.png) |
+| Esperando gente | El sorteo gira y frena en quien cobra primero | Ronda con cuenta regresiva y bóveda |
 
-Diseño "aguayo moderno": base de noche y oro, con los colores del aguayo en los acentos. La app se mueve con sentido: cuenta regresiva en anillo, monedas que caen en la bóveda, avisos cuando alguien aporta o cobra, la ruleta del sorteo y confeti cuando se paga el pozo. Si Android tiene "Quitar animaciones" activado, las animaciones decorativas se apagan.
+Diseño "cuaderno de mercado": papel crema, tinta azul noche y los colores planos del aguayo, con bordes y sombras sólidas como un afiche. La app se mueve con sentido: tutorial con dibujos animados, cuenta regresiva en anillo, monedas que caen en la bóveda, avisos cuando alguien se une, aporta o cobra, la ruleta del sorteo y confeti cuando se paga el pozo. Si Android tiene "Quitar animaciones" activado, las animaciones decorativas se apagan.
 
 ## Desplegado en Devnet
 
@@ -69,7 +76,7 @@ App Android ──(1) pide la transacción──▶ Backend (Vercel)
 ```
 
 - **Programa (Anchor):** guarda la plata en una bóveda que es una PDA, una dirección sin llave privada. Ninguna persona, ni el creador ni el equipo, puede sacarla: solo se mueve con las reglas del programa. Detalle en [programa/README.md](programa/README.md).
-- **Garantía escalonada:** alcanza para cubrir todas las rondas que alguien podría dejar de pagar, antes y después de cobrar.
+- **Garantía escalonada y elegible:** la blindada alcanza para cubrir todas las rondas que alguien podría dejar de pagar, antes y después de cobrar. La de confianza pone un tope de k cuotas; si alguien debe más, el que cobra recibe menos y el faltante queda registrado en la cadena.
 - **Sorteo verificable:** al llenarse el grupo se fija un bloque futuro. Su hash (sysvar SlotHashes), combinado con la dirección del grupo, decide los turnos. La prueba `programa/devnet/prueba-sorteo.mjs` recalcula el sorteo y lo compara.
 - **Backend:** arma transacciones sin firmar, lee los grupos de la cadena, reparte fondos de prueba (faucet) y reenvía las transacciones que la wallet ya firmó. No tiene llaves de los usuarios ni puede cambiar lo que firmaron.
 - **App:** Kotlin + Jetpack Compose. Firma con Phantom mediante Seeker Connect (Mobile Wallet Adapter). Phantom verifica la identidad de la app con [`/.well-known/assetlinks.json`](https://pasanaku-chi.vercel.app/.well-known/assetlinks.json).
@@ -115,9 +122,13 @@ Si usas otro backend o otra llave de firma, agrega la huella SHA-256 de tu APK e
 ## Limitaciones
 
 - Funciona solo en Devnet, con un token de prueba. No hay conversión a bolivianos ni a dólares reales.
-- Grupos de 2 a 5 personas.
+- Grupos de 2 a 10 personas. Con garantía de confianza, alguien que deja de pagar más cuotas de las que cubre su garantía hace que el que cobra reciba menos (queda registrado y a la vista).
 - En Devnet, una transacción vence unos 40 segundos después de armarse. Si Phantom tarda más en aprobarse, la app la arma de nuevo y la vuelve a pedir.
 - El faucet da fondos una vez por hora por wallet; el límite vive en memoria.
+
+## Legalidad
+
+Un pasanaku entre conocidos es un acuerdo privado y lícito en Bolivia. Pasanaku no custodia la plata (la bóveda no tiene dueño), no cobra comisiones, no paga por referidos y solo se entra por invitación, así que no capta dinero del público. Para operar con dinero real habría que evaluar el reglamento de Empresas de Tecnología Financiera de la ASFI (por ejemplo, su sandbox).
 
 ## Código previo al hackathon
 
@@ -131,7 +142,7 @@ Usamos asistentes de IA (Claude, Codex y Gemini) para programar y revisar códig
 
 MIT. Ver [LICENSE](LICENSE).
 
-La app usa la tipografía IBM Plex (licencia OFL) y los íconos de Phosphor Icons (licencia MIT). Sus licencias están en [app-android/licencias](app-android/licencias).
+La app usa las tipografías IBM Plex y Bricolage Grotesque (licencia OFL) y los íconos de Phosphor Icons (licencia MIT). Sus licencias están en [app-android/licencias](app-android/licencias).
 
 ## Equipo
 
