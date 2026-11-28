@@ -2,29 +2,34 @@ package com.codealchemist.pasanaku.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta "aguayo moderno": base de noche y oro (confianza, plata), con los colores del aguayo como acentos.
-// Los textos sobre Noche/Superficie cumplen contraste 4.5:1.
+// Paleta "cuaderno de mercado": papel crema, tinta azul noche y los colores planos del aguayo.
+// Sin degradados ni brillos. Todos los textos sobre Papel/Hoja cumplen contraste 4.5:1.
 
-val Noche = Color(0xFF0B1120)
-val Superficie = Color(0xFF151E32)
-val SuperficieAlta = Color(0xFF1D2842)
-val Borde = Color(0xFF2B3754)
+val Papel = Color(0xFFF5F0E1)
+val Hoja = Color(0xFFFFFBF2)
+val Renglon = Color(0xFFE6DDC8)
 
-val Texto = Color(0xFFF8FAFC)
-val TextoSuave = Color(0xFFA3B1C6)
+val Tinta = Color(0xFF1E2235)
+val TintaSuave = Color(0xFF575C70)
 
-val Oro = Color(0xFFF5A524)
-val OroClaro = Color(0xFFFFD166)
-val OroOscuro = Color(0xFFB8740A)
-val SobreOro = Color(0xFF0F172A)
+/** Botón principal: amarillo maíz con texto en tinta. */
+val Maiz = Color(0xFFF4B728)
+val MaizClaro = Color(0xFFFCE7A8)
 
-// Acentos del aguayo
-val Magenta = Color(0xFFE0217A)
-val Naranja = Color(0xFFF2711C)
-val Amarillo = Color(0xFFFFC53D)
-val Verde = Color(0xFF19B37A)
-val Turquesa = Color(0xFF1BA5C8)
-val Rojo = Color(0xFFE5484D)
+// Colores del aguayo
+val Rojo = Color(0xFFC8323F)
+val Magenta = Color(0xFFB5245F)
+val Naranja = Color(0xFFDD6519)
+val Verde = Color(0xFF1E7D52)
+val Azul = Color(0xFF1F5FAD)
+val Turquesa = Color(0xFF13807F)
+val Morado = Color(0xFF6A3FA0)
+val Oliva = Color(0xFF6B7B3C)
+val Rosa = Color(0xFFD2577F)
+val Cafe = Color(0xFF8A5A2B)
 
-/** Colores de los miembros, en el orden de su turno o de entrada. */
-val ColoresAguayo = listOf(Magenta, Naranja, Verde, Turquesa, Amarillo)
+/** Un color por miembro (hasta 10), en el orden en que se unieron. */
+val ColoresAguayo = listOf(Magenta, Naranja, Verde, Azul, Maiz, Rojo, Turquesa, Morado, Rosa, Oliva)
+
+/** Franjas del aguayo, de arriba abajo. */
+val FranjasAguayo = listOf(Rojo, Naranja, Maiz, Verde, Azul, Magenta)

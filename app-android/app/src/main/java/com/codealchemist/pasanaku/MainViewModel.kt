@@ -14,6 +14,8 @@ import com.solanamobile.seekerconnect.SeekerConnectException
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +31,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
-enum class Pantalla { Inicio, Crear, Grupo }
+/** Tutorial al entrar, las cuatro pestañas del menú y el detalle de un grupo. */
+enum class Pantalla { Tutorial, Inicio, Grupos, Crear, Ayuda, Grupo }
 
 /** Lo que pasó en el grupo entre dos lecturas de la cadena. */
 sealed interface Evento {
@@ -48,7 +51,10 @@ data class UiState(
     val cargando: Boolean = false,
     val mensaje: String? = null,
     val error: String? = null,
-    val ultimoGrupo: String? = null,
+    /** "Mis pasanakus": direcciones guardadas en el teléfono, la más reciente primero. */
+    val grupos: List<String> = emptyList(),
+    /** Última lectura de cada grupo guardado, para las tarjetas de resumen. */
+    val resumenes: Map<String, Grupo> = emptyMap(),
 )
 
 /** Datos del formulario "Crear grupo". `turno` es null en modo sorteo. */
@@ -59,6 +65,8 @@ data class NuevoGrupo(
     val sorteo: Boolean,
     val nombre: String,
     val turno: Int?,
+    /** 0 = garantía blindada (completa); k = de confianza (como mucho k cuotas). */
+    val garantiaRondas: Int,
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -78,7 +86,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private val prefs = application.getSharedPreferences("pasanaku", Context.MODE_PRIVATE)
-    private val _ui = MutableStateFlow(UiState(ultimoGrupo = prefs.getString("ultimo_grupo", null)))
+    private val _ui = MutableStateFlow(
+        UiState(
+            pantalla = if (prefs.getBoolean("tutorial_visto", false)) Pantalla.Inicio else Pantalla.Tutorial,
+            grupos = leerGruposGuardados(),
+        ),
+    )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
     private val voz = Voz(application, viewModelScope)
@@ -95,6 +108,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .onEach { a -> _ui.update { it.copy(wallet = a?.accounts?.firstOrNull()?.address) } }
             .launchIn(viewModelScope)
         viewModelScope.launch { runCatching { seekerConnect.restore() } }
+        cargarResumenes()
         // Mientras se ve un grupo, se vuelve a leer de la cadena cada pocos segundos.
         viewModelScope.launch {
             while (true) {
@@ -106,13 +120,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ---------- Navegación ----------
 
-    fun ir(p: Pantalla) = _ui.update { it.copy(pantalla = p, mensaje = null, error = null) }
+    fun ir(p: Pantalla) {
+        _ui.update { it.copy(pantalla = p, mensaje = null, error = null) }
+        if (p == Pantalla.Inicio || p == Pantalla.Grupos) cargarResumenes()
+    }
 
+    fun terminarTutorial() {
+        prefs.edit().putBoolean("tutorial_visto", true).apply()
+        ir(Pantalla.Inicio)
+    }
+
+    fun verTutorial() = _ui.update { it.copy(pantalla = Pantalla.Tutorial) }
+
+    private fun leerGruposGuardados(): List<String> {
+        val lista = prefs.getString("grupos", null)?.split(',')?.filter { it.length in 32..44 } ?: emptyList()
+        return (lista + listOfNotNull(prefs.getString("ultimo_grupo", null))).distinct()
+    }
+
+    /** Abre un grupo (por dirección o enlace de invitación) y lo guarda en "Mis pasanakus". */
     fun abrirGrupo(direccion: String) {
-        val dir = direccion.trim().substringAfterLast('/')
-        prefs.edit().putString("ultimo_grupo", dir).apply()
-        _ui.update { it.copy(pantalla = Pantalla.Grupo, grupoDir = dir, grupo = null, ultimoGrupo = dir, mensaje = null, error = null) }
+        val dir = direccion.trim().substringAfterLast('/').substringBefore('?')
+        if (dir.length !in 32..44) {
+            _ui.update { it.copy(error = "Ese enlace no parece de un pasanaku. Pide que te lo reenvíen.") }
+            return
+        }
+        val grupos = (listOf(dir) + _ui.value.grupos.filter { it != dir }).take(30)
+        prefs.edit().putString("grupos", grupos.joinToString(",")).apply()
+        _ui.update {
+            it.copy(pantalla = Pantalla.Grupo, grupoDir = dir, grupo = it.resumenes[dir], grupos = grupos, mensaje = null, error = null)
+        }
         viewModelScope.launch { refrescar() }
+    }
+
+    /** Lee de la cadena todos los grupos guardados, en paralelo, para las tarjetas de resumen. */
+    fun cargarResumenes() {
+        val dirs = _ui.value.grupos
+        if (dirs.isEmpty()) return
+        viewModelScope.launch {
+            val leidos = dirs.map { d -> async { d to runCatching { Api.grupo(d) }.getOrNull() } }.awaitAll()
+            _ui.update { estado -> estado.copy(resumenes = estado.resumenes + leidos.mapNotNull { (d, g) -> g?.let { d to it } }) }
+        }
     }
 
     fun limpiarAvisos() = _ui.update { it.copy(mensaje = null, error = null) }
@@ -125,7 +172,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     anunciar(anterior, g)
                     anterior = g
                 }
-                _ui.update { it.copy(grupo = g) }
+                _ui.update { it.copy(grupo = g, resumenes = it.resumenes + (g.direccion to g)) }
             }
             .onFailure { e -> if (_ui.value.grupo == null) _ui.update { it.copy(error = e.message) } }
     }
@@ -213,6 +260,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .put("modo", if (n.sorteo) "sorteo" else "turnoElegido")
             .put("nombre", n.nombre)
         if (n.turno != null) cuerpo.put("turno", n.turno)
+        cuerpo.put("garantiaRondas", n.garantiaRondas)
         val tx = firmarYEnviar(host) { Api.tx("crear", cuerpo) }
         tx.grupo?.let { abrirGrupo(it) }
         tx.mensaje
