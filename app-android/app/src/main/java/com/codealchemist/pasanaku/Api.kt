@@ -40,6 +40,10 @@ data class Grupo(
     val garantiaPorTurno: List<Double>,
     val saldoBoveda: Double,
     val sorteoSlot: Long?,
+    /** Hash del bloque que decidió el sorteo (hex), para mostrarlo y que cualquiera lo verifique. */
+    val sorteoHash: String?,
+    /** Duración de cada ronda, en segundos. */
+    val duracionRonda: Long,
 ) {
     fun miembro(wallet: String?) = miembros.firstOrNull { it.wallet == wallet }
 }
@@ -127,6 +131,8 @@ object Api {
         garantiaPorTurno = j.optJSONArray("garantiaPorTurno").decimales(),
         saldoBoveda = j.optDouble("saldoBoveda", 0.0),
         sorteoSlot = j.optJSONObject("sorteo")?.let { if (it.isNull("slot")) null else it.getLong("slot") },
+        sorteoHash = j.optJSONObject("sorteo")?.let { if (it.isNull("hash")) null else it.getString("hash") },
+        duracionRonda = j.optLong("duracionRonda", 60),
     )
 
     private fun JSONArray.objetos() = (0 until length()).map { getJSONObject(it) }

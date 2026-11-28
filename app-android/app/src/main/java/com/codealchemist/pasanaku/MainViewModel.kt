@@ -15,7 +15,10 @@ import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -27,6 +30,15 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 enum class Pantalla { Inicio, Crear, Grupo }
+
+/** Lo que pasó en el grupo entre dos lecturas de la cadena. */
+sealed interface Evento {
+    data class Bienvenida(val nombre: String) : Evento
+    data class Sorteo(val primero: String) : Evento
+    data class Aporte(val nombre: String, val faltan: Int) : Evento
+    data class Pozo(val beneficiario: String, val monto: Double) : Evento
+    data class Moroso(val nombre: String, val beneficiario: String, val monto: Double) : Evento
+}
 
 data class UiState(
     val wallet: String? = null,
@@ -74,6 +86,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Última lectura del grupo, para anunciar por voz lo que cambió. */
     private var anterior: Grupo? = null
 
+    private val _eventos = MutableSharedFlow<Evento>(extraBufferCapacity = 16)
+    /** Lo que cambió en el grupo; la pantalla lo anima (la animación vive en la UI, no aquí). */
+    val eventos: SharedFlow<Evento> = _eventos.asSharedFlow()
+
     init {
         seekerConnect.authorization
             .onEach { a -> _ui.update { it.copy(wallet = a?.accounts?.firstOrNull()?.address) } }
@@ -114,34 +130,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .onFailure { e -> if (_ui.value.grupo == null) _ui.update { it.copy(error = e.message) } }
     }
 
-    // ---------- Voz: cada teléfono anuncia lo que pasa en el grupo, también lo que hacen los demás ----------
+    // ---------- Eventos: cada teléfono anima y anuncia lo que pasa en el grupo, también lo que hacen los demás ----------
 
-    /** Compara la lectura anterior con la nueva y anuncia lo que cambió. Al abrir un grupo no anuncia nada. */
     private fun anunciar(a: Grupo?, g: Grupo) {
-        if (a == null || a.direccion != g.direccion) return
+        for (e in detectar(a, g)) {
+            _eventos.tryEmit(e)
+            when (e) {
+                is Evento.Bienvenida -> voz.decir("bienvenida", "nombre" to e.nombre)
+                is Evento.Sorteo -> voz.decir("sorteo", "nombre" to e.primero)
+                is Evento.Aporte -> voz.decir("aporte", "nombre" to e.nombre, "faltan" to e.faltan)
+                is Evento.Pozo -> voz.decir("pozo", "beneficiario" to e.beneficiario, "monto" to e.monto)
+                is Evento.Moroso -> voz.decir("moroso", "nombre" to e.nombre, "beneficiario" to e.beneficiario, "monto" to e.monto)
+            }
+        }
+    }
+
+    /** Compara la lectura anterior con la nueva. Al abrir un grupo no hay eventos. */
+    private fun detectar(a: Grupo?, g: Grupo): List<Evento> = buildList {
+        if (a == null || a.direccion != g.direccion) return@buildList
         // Llegó gente nueva.
-        g.miembros.filter { a.miembro(it.wallet) == null }.forEach { voz.decir("bienvenida", "nombre" to it.nombre) }
+        g.miembros.filter { a.miembro(it.wallet) == null }.forEach { add(Evento.Bienvenida(it.nombre)) }
         // Se sortearon los turnos.
         if (a.estado != "activo" && g.estado == "activo" && g.modo == "sorteo") {
-            g.beneficiario?.let { voz.decir("sorteo", "nombre" to it.nombre) }
-            return
+            g.beneficiario?.let { add(Evento.Sorteo(it.nombre)) }
+            return@buildList
         }
         // Se pagó el pozo de la ronda: todos pagaron, o la garantía de un moroso cubrió su parte.
         if (a.estado == "activo" && (g.rondaActual > a.rondaActual || g.estado == "terminado")) {
-            val cobro = a.beneficiario?.nombre ?: return
+            val cobro = a.beneficiario?.nombre ?: return@buildList
             val moroso = g.miembros.firstOrNull { (a.miembro(it.wallet)?.vecesMoroso ?: 0) < it.vecesMoroso }
-            if (moroso != null) {
-                voz.decir("moroso", "nombre" to moroso.nombre, "beneficiario" to cobro, "monto" to a.pozo)
-            } else {
-                voz.decir("pozo", "beneficiario" to cobro, "monto" to a.pozo)
-            }
-            return
+            add(if (moroso != null) Evento.Moroso(moroso.nombre, cobro, a.pozo) else Evento.Pozo(cobro, a.pozo))
+            return@buildList
         }
         // Alguien aportó en la ronda actual.
         if (g.estado == "activo") {
             g.miembros
                 .filter { it.pagado && a.miembro(it.wallet)?.pagado == false }
-                .forEach { voz.decir("aporte", "nombre" to it.nombre, "faltan" to g.faltanPagar.size) }
+                .forEach { add(Evento.Aporte(it.nombre, g.faltanPagar.size)) }
         }
     }
 

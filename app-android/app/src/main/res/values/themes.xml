@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <style name="Theme.Pasanaku" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Fondo oscuro desde el primer cuadro, para que no aparezca un destello blanco al abrir. -->
+    <style name="Theme.Pasanaku" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noche</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>
