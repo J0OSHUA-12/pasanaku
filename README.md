@@ -114,6 +114,10 @@ Ninguno. Todo se escribió durante el hackathon, desde el 27 de noviembre a las 
 
 Usamos asistentes de IA (Claude, Codex y Gemini) para programar y revisar código. El diseño, las decisiones y las pruebas son del equipo.
 
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
+
 ## Equipo
 
 Josué, Diego e Isabel.
