@@ -34,8 +34,10 @@ function armarTexto(body: Record<string, unknown>): string {
       return `Hola ${texto(body.nombre, "nombre")}. Bienvenido a tu pasanaku. Aquí nadie puede irse con la plata.`;
     case "sorteo":
       return `Se sortearon los turnos. ${texto(body.nombre, "nombre")} cobra primero.`;
-    case "aporte":
-      return `${texto(body.nombre, "nombre")} aportó. Faltan ${numero(body.faltan, "faltan")}.`;
+    case "aporte": {
+      const faltan = numero(body.faltan, "faltan");
+      return `${texto(body.nombre, "nombre")} aportó. ${faltan === 1 ? "Falta" : "Faltan"} ${faltan}.`;
+    }
     case "pozo":
       return `Ya pagaron todos. ${texto(body.beneficiario, "beneficiario")} recibió ${numero(body.monto, "monto")} dólares.`;
     case "moroso":

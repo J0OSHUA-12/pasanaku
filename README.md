@@ -26,6 +26,7 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
    - Crea un pasanaku y comparte el enlace por WhatsApp. Los demás se unen desde su teléfono.
    - Con el grupo lleno, se sortean los turnos y cada ronda todos aportan.
    - Si la ronda vence y alguien no pagó, cualquiera toca **cobrar con la garantía** y el pozo se paga igual.
+   - Cada teléfono lo anuncia en voz alta ("Ana no pagó. Su garantía cubrió el aporte…").
 
 - Backend: https://pasanaku-chi.vercel.app
 - Video demo: _pendiente_
@@ -59,7 +60,7 @@ App Android ──(1) pide la transacción──▶ Backend (Vercel)
 - **Sorteo verificable:** al llenarse el grupo se fija un bloque futuro. Su hash (sysvar SlotHashes), combinado con la dirección del grupo, decide los turnos. La prueba `programa/devnet/prueba-sorteo.mjs` recalcula el sorteo y lo compara.
 - **Backend:** arma transacciones sin firmar, lee los grupos de la cadena, reparte fondos de prueba (faucet) y reenvía las transacciones que la wallet ya firmó. No tiene llaves de los usuarios ni puede cambiar lo que firmaron.
 - **App:** Kotlin + Jetpack Compose. Firma con Phantom mediante Seeker Connect (Mobile Wallet Adapter). Phantom verifica la identidad de la app con [`/.well-known/assetlinks.json`](https://pasanaku-chi.vercel.app/.well-known/assetlinks.json).
-- **Voz (ElevenLabs):** `POST /api/voz` convierte en audio avisos con plantillas fijas ("Ana aportó. Faltan 2.").
+- **Voz (ElevenLabs):** cada teléfono anuncia en voz alta lo que pasa en el grupo, también lo que hacen los demás: quién se unió, el sorteo, quién aportó, quién cobró y cuándo la garantía cubrió a un moroso. Son frases fijas que el backend genera con ElevenLabs en `POST /api/voz`; nunca texto libre.
 
 ## Estructura
 
@@ -104,7 +105,6 @@ Si usas otro backend o otra llave de firma, agrega la huella SHA-256 de tu APK e
 - Grupos de 2 a 5 personas.
 - En Devnet, una transacción vence unos 40 segundos después de armarse. Si Phantom tarda más en aprobarse, la app la arma de nuevo y la vuelve a pedir.
 - El faucet da fondos una vez por hora por wallet; el límite vive en memoria.
-- La voz está en el backend; en la app todavía no se reproduce.
 
 ## Código previo al hackathon
 

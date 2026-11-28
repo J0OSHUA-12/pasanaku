@@ -31,6 +31,7 @@ describe("POST /api/voz", () => {
     [{ tipo: "bienvenida", nombre: "Ana" }, "Hola Ana. Bienvenido a tu pasanaku. Aquí nadie puede irse con la plata."],
     [{ tipo: "sorteo", nombre: "José" }, "Se sortearon los turnos. José cobra primero."],
     [{ tipo: "aporte", nombre: "Ana", faltan: 2 }, "Ana aportó. Faltan 2."],
+    [{ tipo: "aporte", nombre: "Ana", faltan: 1 }, "Ana aportó. Falta 1."],
     [{ tipo: "pozo", beneficiario: "Luz", monto: 20 }, "Ya pagaron todos. Luz recibió 20 dólares."],
     [{ tipo: "moroso", nombre: "Ana", beneficiario: "Luz", monto: 20 }, "Ana no pagó. Su garantía cubrió el aporte. Luz recibió 20 dólares."],
   ])("genera la plantilla %o", async (body, esperado) => {

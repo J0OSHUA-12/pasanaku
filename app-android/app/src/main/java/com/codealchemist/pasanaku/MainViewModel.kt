@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 enum class Pantalla { Inicio, Crear, Grupo }
@@ -67,6 +69,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _ui = MutableStateFlow(UiState(ultimoGrupo = prefs.getString("ultimo_grupo", null)))
     val ui: StateFlow<UiState> = _ui.asStateFlow()
 
+    private val voz = Voz(application, viewModelScope)
+    private val candado = Mutex()
+    /** Última lectura del grupo, para anunciar por voz lo que cambió. */
+    private var anterior: Grupo? = null
+
     init {
         seekerConnect.authorization
             .onEach { a -> _ui.update { it.copy(wallet = a?.accounts?.firstOrNull()?.address) } }
@@ -97,8 +104,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun refrescar() {
         val dir = _ui.value.grupoDir ?: return
         runCatching { Api.grupo(dir) }
-            .onSuccess { g -> _ui.update { it.copy(grupo = g) } }
+            .onSuccess { g ->
+                candado.withLock {
+                    anunciar(anterior, g)
+                    anterior = g
+                }
+                _ui.update { it.copy(grupo = g) }
+            }
             .onFailure { e -> if (_ui.value.grupo == null) _ui.update { it.copy(error = e.message) } }
+    }
+
+    // ---------- Voz: cada teléfono anuncia lo que pasa en el grupo, también lo que hacen los demás ----------
+
+    /** Compara la lectura anterior con la nueva y anuncia lo que cambió. Al abrir un grupo no anuncia nada. */
+    private fun anunciar(a: Grupo?, g: Grupo) {
+        if (a == null || a.direccion != g.direccion) return
+        // Llegó gente nueva.
+        g.miembros.filter { a.miembro(it.wallet) == null }.forEach { voz.decir("bienvenida", "nombre" to it.nombre) }
+        // Se sortearon los turnos.
+        if (a.estado != "activo" && g.estado == "activo" && g.modo == "sorteo") {
+            g.beneficiario?.let { voz.decir("sorteo", "nombre" to it.nombre) }
+            return
+        }
+        // Se pagó el pozo de la ronda: todos pagaron, o la garantía de un moroso cubrió su parte.
+        if (a.estado == "activo" && (g.rondaActual > a.rondaActual || g.estado == "terminado")) {
+            val cobro = a.beneficiario?.nombre ?: return
+            val moroso = g.miembros.firstOrNull { (a.miembro(it.wallet)?.vecesMoroso ?: 0) < it.vecesMoroso }
+            if (moroso != null) {
+                voz.decir("moroso", "nombre" to moroso.nombre, "beneficiario" to cobro, "monto" to a.pozo)
+            } else {
+                voz.decir("pozo", "beneficiario" to cobro, "monto" to a.pozo)
+            }
+            return
+        }
+        // Alguien aportó en la ronda actual.
+        if (g.estado == "activo") {
+            g.miembros
+                .filter { it.pagado && a.miembro(it.wallet)?.pagado == false }
+                .forEach { voz.decir("aporte", "nombre" to it.nombre, "faltan" to g.faltanPagar.size) }
+        }
     }
 
     // ---------- Wallet ----------
