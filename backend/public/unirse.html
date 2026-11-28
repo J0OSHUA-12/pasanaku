@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Te invitaron a un pasanaku</title>
   <meta name="description" content="Ahorra con tu gente. Nadie puede irse con la plata: la guarda un programa en Solana, no una persona.">
-  <meta name="theme-color" content="#0B1120">
+  <meta name="theme-color" content="#F5F0E1">
   <!-- Vista previa al compartir por WhatsApp -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pasanaku">
@@ -22,33 +22,32 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --noche: #0B1120; --superficie: #151E32; --borde: #2B3754; --texto: #F8FAFC; --suave: #A3B1C6;
-      --oro: #F5A524; --oro-claro: #FFD166; --sobre-oro: #0F172A;
+      --papel: #F5F0E1; --hoja: #FFFBF2; --tinta: #1E2235; --suave: #575C70;
+      --maiz: #F4B728; --magenta: #B5245F;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 16px 56px;
-      color: var(--texto); font: 17px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(900px 600px at 20% 0%, rgba(245,165,36,.16), transparent 60%),
-                  radial-gradient(700px 500px at 100% 100%, rgba(27,165,200,.08), transparent 60%), var(--noche);
+      color: var(--tinta); font: 17px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--papel);
     }
     main { max-width: 440px; width: 100%; text-align: center; }
     .logo { width: 132px; height: 132px; margin: 0 auto 18px; animation: aparecer .6s ease-out both; }
     .logo .ronda { transform-origin: 54px 54px; animation: girar 16s linear infinite; }
     h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.02em; animation: aparecer .6s .08s ease-out both; }
-    h1 span { color: var(--oro); }
+    h1 span { color: var(--magenta); }
     p { margin: 0 0 24px; color: var(--suave); animation: aparecer .6s .16s ease-out both; }
     .boton {
       display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 16px;
-      border-radius: 18px; background: linear-gradient(90deg, var(--oro-claro), var(--oro)); color: var(--sobre-oro);
+      border-radius: 16px; background: var(--maiz); color: var(--tinta); border: 2px solid var(--tinta); box-shadow: 4px 4px 0 var(--tinta);
       font-weight: 700; text-decoration: none; font-size: 1.05rem; transition: transform .15s ease, filter .15s ease;
       animation: aparecer .6s .24s ease-out both; cursor: pointer;
     }
-    .boton:hover { filter: brightness(1.05); }
-    .boton:active { transform: scale(.97); }
-    .boton:focus-visible { outline: 3px solid var(--oro-claro); outline-offset: 3px; }
+    .boton:hover { filter: brightness(1.04); }
+    .boton:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--tinta); }
+    .boton:focus-visible { outline: 3px solid var(--magenta); outline-offset: 4px; }
     .tarjeta {
-      margin-top: 22px; padding: 16px; border-radius: 20px; background: var(--superficie); border: 1px solid var(--borde);
+      margin-top: 26px; padding: 16px; border-radius: 16px; background: var(--hoja); border: 1.5px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta);
       text-align: left; font-size: .92rem; color: var(--suave); animation: aparecer .6s .32s ease-out both;
     }
     .tarjeta ol { margin: 6px 0 0; padding-left: 20px; }
@@ -65,23 +64,16 @@
 <body>
   <main>
     <svg class="logo" viewBox="0 0 108 108" role="img" aria-label="Logo de Pasanaku">
-      <defs>
-        <radialGradient id="moneda" cx="45%" cy="45%" r="60%">
-          <stop offset="0" stop-color="#FFD166"/><stop offset=".55" stop-color="#F5A524"/><stop offset="1" stop-color="#B8740A"/>
-        </radialGradient>
-      </defs>
-      <circle cx="54" cy="54" r="17.5" fill="#F5A524" fill-opacity=".18"/>
-      <circle cx="54" cy="54" r="14" fill="url(#moneda)"/>
-      <circle cx="54" cy="54" r="11" fill="none" stroke="#B8740A" stroke-width="1"/>
-      <circle cx="54" cy="51.6" r="3" fill="#0F172A"/>
-      <path d="M52.4 52.6h3.2l1.1 7h-5.4z" fill="#0F172A"/>
+            <circle cx="54" cy="54" r="14" fill="#F4B728" stroke="#1E2235" stroke-width="2"/>
+      <circle cx="54" cy="51.6" r="3" fill="#1E2235"/>
+      <path d="M52.4 52.6h3.2l1.1 7h-5.4z" fill="#1E2235"/>
       <g class="ronda">
-        <circle cx="54" cy="54" r="25" fill="none" stroke="#F5A524" stroke-opacity=".35" stroke-width="1.6"/>
-        <circle cx="54" cy="29" r="5.3" fill="#0B1120"/><circle cx="54" cy="29" r="4" fill="#E0217A"/>
-        <circle cx="77.8" cy="46.3" r="5.3" fill="#0B1120"/><circle cx="77.8" cy="46.3" r="4" fill="#F2711C"/>
-        <circle cx="68.7" cy="74.2" r="5.3" fill="#0B1120"/><circle cx="68.7" cy="74.2" r="4" fill="#19B37A"/>
-        <circle cx="39.3" cy="74.2" r="5.3" fill="#0B1120"/><circle cx="39.3" cy="74.2" r="4" fill="#1BA5C8"/>
-        <circle cx="30.2" cy="46.3" r="5.3" fill="#0B1120"/><circle cx="30.2" cy="46.3" r="4" fill="#FFC53D"/>
+        <circle cx="54" cy="54" r="25" fill="none" stroke="#1E2235" stroke-width="2"/>
+        <circle cx="54" cy="29" r="4.6" fill="#B5245F" stroke="#1E2235" stroke-width="1.6"/>
+        <circle cx="77.8" cy="46.3" r="4.6" fill="#DD6519" stroke="#1E2235" stroke-width="1.6"/>
+        <circle cx="68.7" cy="74.2" r="4.6" fill="#1E7D52" stroke="#1E2235" stroke-width="1.6"/>
+        <circle cx="39.3" cy="74.2" r="4.6" fill="#1F5FAD" stroke="#1E2235" stroke-width="1.6"/>
+        <circle cx="30.2" cy="46.3" r="4.6" fill="#F4B728" stroke="#1E2235" stroke-width="1.6"/>
       </g>
     </svg>
     <h1>Te invitaron a un <span>pasanaku</span></h1>
@@ -91,7 +83,7 @@
       ¿Primera vez?
       <ol>
         <li>Instala Phantom y activa <b>Testnet Mode → Solana Devnet</b>.</li>
-        <li>Instala la app <a href="https://github.com/J0OSHUA-12/pasanaku/releases/latest" style="color:var(--oro-claro)">Pasanaku</a>.</li>
+        <li>Instala la app <a href="https://github.com/J0OSHUA-12/pasanaku/releases/latest" style="color:var(--magenta)">Pasanaku</a>.</li>
         <li>Vuelve a este enlace y toca <b>Abrir en la app</b>.</li>
       </ol>
       <div style="margin-top:10px">Grupo: <code id="grupo"></code></div>
