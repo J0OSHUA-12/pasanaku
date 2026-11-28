@@ -118,7 +118,8 @@ export type Pasanaku = {
     {
       "name": "crearGrupo",
       "docs": [
-        "Crea el grupo y su bóveda. El creador no recibe ningún poder especial."
+        "Crea el grupo y su bóveda. El creador no recibe ningún poder especial.",
+        "`garantia_rondas`: 0 = garantía completa; k = cada uno deja como máximo k cuotas."
       ],
       "discriminator": [
         174,
@@ -233,6 +234,10 @@ export type Pasanaku = {
               "name": "modo"
             }
           }
+        },
+        {
+          "name": "garantiaRondas",
+          "type": "u8"
         }
       ]
     },
@@ -1010,7 +1015,7 @@ export type Pasanaku = {
     {
       "name": "grupo",
       "docs": [
-        "Todo el pasanaku vive en esta cuenta. Con 5 miembros como máximo, cabe en una sola."
+        "Todo el pasanaku vive en esta cuenta. Con 10 miembros como máximo, cabe en una sola (unos 1.000 bytes)."
       ],
       "type": {
         "kind": "struct",
@@ -1128,6 +1133,16 @@ export type Pasanaku = {
                 }
               }
             }
+          },
+          {
+            "name": "garantiaRondas",
+            "docs": [
+              "Tope de la garantía, en cuotas. 0 = garantía completa (\"blindada\": nadie puede irse con la plata).",
+              "k > 0 = \"confianza\": cada uno deja como máximo k cuotas. Si alguien debe más que eso, el que cobra",
+              "recibe menos y la diferencia queda en `faltante`. Va al final de la cuenta para que los grupos",
+              "creados antes de este campo se sigan leyendo (allí vale 0, es decir, garantía completa)."
+            ],
+            "type": "u8"
           }
         ]
       }
@@ -1176,6 +1191,13 @@ export type Pasanaku = {
                 "name": "modo"
               }
             }
+          },
+          {
+            "name": "garantiaRondas",
+            "docs": [
+              "Tope de la garantía en cuotas (0 = completa)."
+            ],
+            "type": "u8"
           }
         ]
       }
@@ -1471,7 +1493,7 @@ export type Pasanaku = {
     {
       "name": "maxMiembros",
       "type": "u8",
-      "value": "5"
+      "value": "10"
     },
     {
       "name": "minMiembros",

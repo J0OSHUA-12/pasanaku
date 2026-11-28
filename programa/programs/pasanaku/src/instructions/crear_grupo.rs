@@ -45,12 +45,18 @@ pub fn handle_crear_grupo(
     max_miembros: u8,
     duracion_ronda: i64,
     modo: Modo,
+    garantia_rondas: u8,
 ) -> Result<()> {
     require!(
         (MIN_MIEMBROS..=MAX_MIEMBROS).contains(&max_miembros),
         PasanakuError::ParametrosInvalidos
     );
     require!(aporte > 0, PasanakuError::ParametrosInvalidos);
+    // 0 = garantía completa; con tope, de 1 a n−1 cuotas (n−1 ya es la garantía completa).
+    require!(
+        garantia_rondas < max_miembros,
+        PasanakuError::ParametrosInvalidos
+    );
     require!(
         (DURACION_MIN..=DURACION_MAX).contains(&duracion_ronda),
         PasanakuError::ParametrosInvalidos
@@ -79,6 +85,7 @@ pub fn handle_crear_grupo(
     grupo.bump = ctx.bumps.grupo;
     grupo.bump_boveda = ctx.bumps.boveda;
     grupo.miembros = Vec::new();
+    grupo.garantia_rondas = garantia_rondas;
 
     emit!(GrupoCreado {
         grupo: grupo.key(),
@@ -86,6 +93,7 @@ pub fn handle_crear_grupo(
         aporte,
         max_miembros,
         modo,
+        garantia_rondas,
     });
     Ok(())
 }

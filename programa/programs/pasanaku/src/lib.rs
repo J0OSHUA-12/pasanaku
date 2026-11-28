@@ -23,6 +23,7 @@ pub mod pasanaku {
     use super::*;
 
     /// Crea el grupo y su bóveda. El creador no recibe ningún poder especial.
+    /// `garantia_rondas`: 0 = garantía completa; k = cada uno deja como máximo k cuotas.
     pub fn crear_grupo(
         ctx: Context<CrearGrupo>,
         id: u64,
@@ -30,6 +31,7 @@ pub mod pasanaku {
         max_miembros: u8,
         duracion_ronda: i64,
         modo: Modo,
+        garantia_rondas: u8,
     ) -> Result<()> {
         instructions::crear_grupo::handle_crear_grupo(
             ctx,
@@ -38,6 +40,7 @@ pub mod pasanaku {
             max_miembros,
             duracion_ronda,
             modo,
+            garantia_rondas,
         )
     }
 

@@ -12,7 +12,7 @@ pub const SEMILLA_BOVEDA: &[u8] = b"boveda";
 pub const MIN_MIEMBROS: u8 = 2;
 
 #[constant]
-pub const MAX_MIEMBROS: u8 = 5;
+pub const MAX_MIEMBROS: u8 = 10;
 
 /// Largo máximo del nombre, en bytes (una letra con tilde ocupa 2).
 pub const MAX_NOMBRE: usize = 20;

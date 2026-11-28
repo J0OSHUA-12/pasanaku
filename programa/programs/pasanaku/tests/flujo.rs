@@ -194,6 +194,21 @@ impl Mundo {
         duracion: i64,
         modo: Modo,
     ) -> Result<Pubkey, String> {
+        self.crear_con(creador, id, aporte, max, duracion, modo, 0)
+    }
+
+    /// Igual que `crear`, con tope de garantía (`garantia_rondas`: 0 = completa).
+    #[allow(clippy::too_many_arguments)]
+    fn crear_con(
+        &mut self,
+        creador: &Persona,
+        id: u64,
+        aporte: u64,
+        max: u8,
+        duracion: i64,
+        modo: Modo,
+        garantia_rondas: u8,
+    ) -> Result<Pubkey, String> {
         let grupo = pda_grupo(&creador.kp.pubkey(), id);
         let ix = Instruction::new_with_bytes(
             pasanaku::ID,
@@ -203,6 +218,7 @@ impl Mundo {
                 max_miembros: max,
                 duracion_ronda: duracion,
                 modo,
+                garantia_rondas,
             }
             .data(),
             pasanaku::accounts::CrearGrupo {
@@ -388,7 +404,9 @@ fn descuento_al_cobrar() {
 fn errores_al_crear() {
     let mut m = Mundo::nuevo();
     let ana = m.persona(10 * UNO);
-    espera_error(m.crear(&ana, 1, UNO, 6, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
+    espera_error(m.crear(&ana, 1, UNO, 11, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
+    // El tope de garantía va de 0 (completa) a n−1 cuotas.
+    espera_error(m.crear_con(&ana, 1, UNO, 3, DURACION, Modo::TurnoElegido, 3).map(|_| ()), PasanakuError::ParametrosInvalidos);
     espera_error(m.crear(&ana, 1, UNO, 1, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
     espera_error(m.crear(&ana, 1, 0, 3, DURACION, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
     espera_error(m.crear(&ana, 1, UNO, 3, 5, Modo::TurnoElegido).map(|_| ()), PasanakuError::ParametrosInvalidos);
@@ -588,7 +606,7 @@ fn sorteo_con_slot_hashes() {
 /// Los turnos sorteados siempre son una permutación, para cualquier semilla y tamaño.
 #[test]
 fn sortear_turnos_es_permutacion() {
-    for n in 2..=5usize {
+    for n in 2..=10usize {
         for k in 0..200u32 {
             let mut semilla = [0u8; 32];
             for (i, b) in semilla.iter_mut().enumerate() {
@@ -645,4 +663,115 @@ fn salir_y_retirar_garantia() {
     m.retirar(&g, &beto).unwrap();
     assert_eq!(m.saldo(&beto.cuenta), antes);
     assert_eq!(m.saldo(&pda_boveda(&g)), 0, "la bóveda queda vacía");
+}
+
+// ---------- Pieza 3: grupos de hasta 10 y garantía con tope ----------
+
+/// Modo confianza: cada uno deja 1 cuota de garantía. Carlos cobra primero y desaparece:
+/// su garantía cubre una ronda; la siguiente queda como faltante y Ana cobra menos.
+#[test]
+fn garantia_parcial_con_faltante() {
+    let mut m = Mundo::nuevo();
+    let ana = m.persona(10 * UNO);
+    let carlos = m.persona(10 * UNO);
+    let beto = m.persona(10 * UNO);
+    let g = m.crear_con(&ana, 3, UNO, 3, DURACION, Modo::TurnoElegido, 1).unwrap();
+    assert_eq!(m.grupo(&g).garantia_rondas, 1);
+
+    // Sin tope serían 2, 1 y 2. Con tope de 1 cuota, todos dejan 1.
+    m.unirse(&g, &carlos, "Carlos", Some(0)).unwrap();
+    m.unirse(&g, &beto, "Beto", Some(1)).unwrap();
+    m.unirse(&g, &ana, "Ana", Some(2)).unwrap();
+    let garantias: Vec<u64> = m.grupo(&g).miembros.iter().map(|x| x.garantia).collect();
+    assert_eq!(garantias, vec![UNO, UNO, UNO]);
+    assert_eq!(m.saldo(&pda_boveda(&g)), 3 * UNO);
+
+    // Ronda 0: pagan todos; Carlos cobra 3.
+    m.aportar(&g, &beto, &carlos.cuenta, 0).unwrap();
+    m.aportar(&g, &ana, &carlos.cuenta, 0).unwrap();
+    m.aportar(&g, &carlos, &carlos.cuenta, 0).unwrap();
+
+    // Ronda 1: Carlos no paga; su garantía (1) alcanza. Beto cobra completo.
+    m.aportar(&g, &ana, &beto.cuenta, 1).unwrap();
+    m.aportar(&g, &beto, &beto.cuenta, 1).unwrap();
+    adelantar_reloj(&mut m.svm, DURACION + 1);
+    let antes = m.saldo(&beto.cuenta);
+    m.cubrir(&g, &ana, &beto.cuenta, 1).unwrap();
+    assert_eq!(m.saldo(&beto.cuenta), antes + 3 * UNO);
+    assert_eq!(m.grupo(&g).faltante, 0);
+
+    // Ronda 2: Carlos sigue sin pagar y ya no tiene garantía. Ana cobra 2 y falta 1.
+    m.aportar(&g, &ana, &ana.cuenta, 2).unwrap();
+    m.aportar(&g, &beto, &ana.cuenta, 2).unwrap();
+    adelantar_reloj(&mut m.svm, DURACION + 1);
+    let antes = m.saldo(&ana.cuenta);
+    m.cubrir(&g, &beto, &ana.cuenta, 2).unwrap();
+    assert_eq!(m.saldo(&ana.cuenta), antes + 2 * UNO);
+    let grupo = m.grupo(&g);
+    assert_eq!(grupo.estado, Estado::Terminado);
+    assert_eq!(grupo.faltante, UNO, "lo que la garantía no alcanzó queda registrado");
+    assert_eq!(grupo.miembros[0].veces_moroso, 2);
+    assert_eq!(grupo.miembros[0].garantia, 0);
+    // En la bóveda quedan las garantías de Beto y Ana, intactas.
+    assert_eq!(m.saldo(&pda_boveda(&g)), 2 * UNO);
+}
+
+/// Un grupo de 10 con sorteo: los turnos son una permutación de 0..10 y la garantía respeta el tope.
+#[test]
+fn grupo_de_diez_con_sorteo() {
+    let mut m = Mundo::nuevo();
+    let personas: Vec<Persona> = (0..10).map(|_| m.persona(10 * UNO)).collect();
+    let g = m.crear_con(&personas[0], 10, UNO, 10, DURACION, Modo::Sorteo, 2).unwrap();
+    for (i, p) in personas.iter().enumerate() {
+        m.unirse(&g, p, &format!("P{i}"), None).unwrap();
+    }
+    let grupo = m.grupo(&g);
+    assert_eq!(grupo.miembros.len(), 10);
+    assert_eq!(grupo.estado, Estado::Sorteando);
+    // Sin tope dejarían 9 cuotas cada uno; con tope de 2, dejan 2.
+    assert!(grupo.miembros.iter().all(|x| x.garantia == 2 * UNO));
+    assert_eq!(m.saldo(&pda_boveda(&g)), 20 * UNO);
+    let objetivo = grupo.slot_objetivo;
+
+    let hash = [42u8; 32];
+    poner_slot(&mut m.svm, objetivo + 2);
+    poner_slot_hashes(&mut m.svm, &[(objetivo + 1, hash), (objetivo - 1, [1; 32])]);
+    m.sortear(&g, &personas[3]).unwrap();
+    let grupo = m.grupo(&g);
+    assert_eq!(grupo.estado, Estado::Activo);
+    let mut semilla = hash;
+    for (s, b) in semilla.iter_mut().zip(g.to_bytes().iter()) {
+        *s ^= b;
+    }
+    let turnos: Vec<u8> = grupo.miembros.iter().map(|x| x.turno).collect();
+    assert_eq!(turnos, sortear_turnos(&semilla, 10));
+    let mut ordenados = turnos.clone();
+    ordenados.sort();
+    assert_eq!(ordenados, (0..10u8).collect::<Vec<u8>>());
+
+    // La primera ronda se paga completa: el pozo es de 10.
+    let primero = &personas[turnos.iter().position(|&t| t == 0).unwrap()];
+    let antes = m.saldo(&primero.cuenta);
+    for p in &personas {
+        m.aportar(&g, p, &primero.cuenta, 0).unwrap();
+    }
+    assert_eq!(m.saldo(&primero.cuenta), antes - UNO + 10 * UNO);
+}
+
+/// Con 5 o menos, el sorteo da lo mismo que antes del cambio (las verificaciones viejas siguen valiendo).
+#[test]
+fn sorteo_hasta_cinco_no_cambia() {
+    let mut semilla = [0u8; 32];
+    for (i, b) in semilla.iter_mut().enumerate() {
+        *b = (i as u8).wrapping_mul(37).wrapping_add(11);
+    }
+    for n in 2..=5usize {
+        let mut viejo: Vec<u8> = (0..n as u8).collect();
+        for (paso, i) in (1..n).rev().enumerate() {
+            let k = (paso % 4) * 8;
+            let azar = u64::from_le_bytes(semilla[k..k + 8].try_into().unwrap());
+            viejo.swap(i, (azar % (i as u64 + 1)) as usize);
+        }
+        assert_eq!(sortear_turnos(&semilla, n), viejo);
+    }
 }

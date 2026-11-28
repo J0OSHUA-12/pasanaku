@@ -124,7 +124,9 @@ export async function armarCrear(body: Record<string, unknown>): Promise<TxArmad
     throw new ErrorPasanaku("parametros_invalidos", "El aporte debe ser mayor que cero");
   }
   const aporte = BigInt(Math.round(aporteTokens * UNIDAD));
-  const maxMiembros = entero(body.maxMiembros, "maxMiembros", 2, 5);
+  const maxMiembros = entero(body.maxMiembros, "maxMiembros", 2, 10);
+  // 0 = garantía completa ("blindada"); k = cada uno deja como máximo k cuotas ("confianza").
+  const garantiaRondas = entero(body.garantiaRondas ?? 0, "garantiaRondas", 0, maxMiembros - 1);
   const duracion = entero(body.duracionRonda ?? 120, "duracionRonda", 10, 31 * 24 * 3600);
   const modo = leerModo(body.modo);
 
@@ -138,6 +140,7 @@ export async function armarCrear(body: Record<string, unknown>): Promise<TxArmad
         maxMiembros,
         new BN(duracion),
         modo === "sorteo" ? { sorteo: {} } : { turnoElegido: {} },
+        garantiaRondas,
       )
       .accountsPartial({
         creador,
@@ -152,11 +155,14 @@ export async function armarCrear(body: Record<string, unknown>): Promise<TxArmad
 
   let mensaje =
     `Creas un pasanaku de ${maxMiembros} personas con aporte de ${aporteTokens} pUSDC por ronda` +
-    (modo === "sorteo" ? ". Los turnos se sortean cuando se llene." : ".");
+    (modo === "sorteo" ? ". Los turnos se sortean cuando se llene." : ".") +
+    (garantiaRondas === 0
+      ? " Garantía blindada: cubre todo lo que alguien pueda dejar de pagar."
+      : ` Garantía de confianza: cada uno deja como máximo ${garantiaRondas} ${garantiaRondas === 1 ? "cuota" : "cuotas"}.`);
   if (body.nombre !== undefined || body.turno !== undefined) {
     const nombre = validarNombre(body.nombre);
     const turno = leerTurno(body.turno, modo, maxMiembros);
-    const garantia = garantiaTurno(turno ?? 0, maxMiembros, aporte, modo);
+    const garantia = garantiaTurno(turno ?? 0, maxMiembros, aporte, modo, garantiaRondas);
     exigirSaldo(await saldoTokens(mint, creador), garantia, "la garantía");
     ixs.push(await ixUnirse(grupo, mint, creador, nombre, turno));
     mensaje +=
@@ -179,7 +185,7 @@ export async function armarUnirse(body: Record<string, unknown>): Promise<TxArma
   if (turno !== null && g.miembros.some((m) => m.turno === turno)) {
     throw new ErrorPasanaku("turno_ocupado", "Ese turno ya está ocupado");
   }
-  const garantia = garantiaTurno(turno ?? 0, g.maxMiembros, g.aporteU, g.modo);
+  const garantia = garantiaTurno(turno ?? 0, g.maxMiembros, g.aporteU, g.modo, g.garantiaRondas);
   exigirSaldo(await saldoTokens(g.mint, miembro), garantia, "la garantía");
   const ix = await ixUnirse(grupo, g.mint, miembro, nombre, turno);
   const faltanDespues = g.maxMiembros - g.miembros.length - 1;
