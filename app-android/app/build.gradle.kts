@@ -4,7 +4,7 @@ plugins {
 }
 
 // URL del backend (Vercel). Se cambia con -Ppasanaku.backend=https://... al compilar.
-val backendUrl = (project.findProperty("pasanaku.backend") as String?) ?: "https://pasanaku.vercel.app"
+val backendUrl = (project.findProperty("pasanaku.backend") as String?) ?: "https://pasanaku-chi.vercel.app"
 val backendHost = backendUrl.substringAfter("://").substringBefore("/")
 
 android {
