@@ -19,7 +19,7 @@ const { armarAportar, armarUnirse, conexion, leerGrupo } = await import("../lib/
 const [accion, grupo, cuantos = "2"] = process.argv.slice(2);
 if (!accion || !grupo) throw new Error("Uso: vecinos.ts <unirse|aportar|estado> <grupo> [cuántos]");
 const archivo = path.join(os.tmpdir(), `pasanaku-vecinos-${grupo}.json`);
-const NOMBRES = ["Ana", "Carlos", "Beto", "Rosa"];
+const NOMBRES = ["Ana", "Carlos", "Beto", "Rosa", "Luis", "Marta", "Jorge", "Elena", "Pedro"];
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function cargar(): { nombre: string; kp: Keypair }[] {

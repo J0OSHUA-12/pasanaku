@@ -69,9 +69,20 @@ export function parsearDireccion(valor: unknown, campo: string): PublicKey {
   }
 }
 
-/** Garantía que deja quien entra con el turno i (contado desde 0): máx(i, n−1−i) × aporte. */
-export function garantiaTurno(turno: number, maxMiembros: number, aporte: bigint, modo: "turnoElegido" | "sorteo"): bigint {
-  const veces = modo === "sorteo" ? maxMiembros - 1 : Math.max(turno, maxMiembros - 1 - turno);
+/**
+ * Garantía que deja quien entra con el turno i (contado desde 0): máx(i, n−1−i) × aporte
+ * ((n−1) × aporte en modo sorteo). Con tope (garantiaRondas > 0), como mucho ese número de cuotas.
+ * Es la misma cuenta que Grupo::garantia_requerida en el programa.
+ */
+export function garantiaTurno(
+  turno: number,
+  maxMiembros: number,
+  aporte: bigint,
+  modo: "turnoElegido" | "sorteo",
+  garantiaRondas = 0,
+): bigint {
+  const completa = modo === "sorteo" ? maxMiembros - 1 : Math.max(turno, maxMiembros - 1 - turno);
+  const veces = garantiaRondas > 0 ? Math.min(completa, garantiaRondas) : completa;
   return aporte * BigInt(veces);
 }
 

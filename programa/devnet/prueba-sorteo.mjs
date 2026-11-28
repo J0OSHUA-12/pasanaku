@@ -59,12 +59,20 @@ const pdaGrupo = (creador, id) =>
 const pdaBoveda = (grupo) => PublicKey.findProgramAddressSync([Buffer.from("boveda"), grupo.toBuffer()], programId)[0];
 const saldo = async (cuenta) => (await getAccount(connection, cuenta)).amount;
 
-// Lo mismo que state::sortear_turnos en el programa: cualquiera puede repetir el sorteo.
+// Lo mismo que state::mezclar y state::sortear_turnos en el programa: cualquiera puede repetir el sorteo.
+const M64 = (1n << 64n) - 1n;
+function mezclar(z) {
+  z = ((z ^ (z >> 30n)) * 0xbf58476d1ce4e5b9n) & M64;
+  z = ((z ^ (z >> 27n)) * 0x94d049bb133111ebn) & M64;
+  return z ^ (z >> 31n);
+}
 function sortearTurnos(semilla, n) {
   const t = [...Array(n).keys()];
   for (let i = n - 1, paso = 0; i >= 1; i--, paso++) {
     const k = (paso % 4) * 8;
-    const azar = Buffer.from(semilla.slice(k, k + 8)).readBigUInt64LE(0);
+    const trozo = Buffer.from(semilla.slice(k, k + 8)).readBigUInt64LE(0);
+    // Grupos de hasta 5: cada trozo tal cual. Desde el quinto paso se mezcla con el número de paso.
+    const azar = paso < 4 ? trozo : mezclar(trozo ^ ((BigInt(paso) * 0x9e3779b97f4a7c15n) & M64));
     const j = Number(azar % BigInt(i + 1));
     [t[i], t[j]] = [t[j], t[i]];
   }
@@ -112,7 +120,7 @@ async function main() {
   };
   console.log(
     "\ncrear_grupo:",
-    enlace(await enviar(ana.prog.methods.crearGrupo(new BN(id), new BN(UNO.toString()), 3, new BN(60), { sorteo: {} })
+    enlace(await enviar(ana.prog.methods.crearGrupo(new BN(id), new BN(UNO.toString()), 3, new BN(60), { sorteo: {} }, 0)
       .accountsPartial({ creador: ana.kp.publicKey, ...base, systemProgram: SystemProgram.programId }).rpc())),
   );
   console.log("Grupo:", grupo.toBase58());

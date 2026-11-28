@@ -12,6 +12,8 @@ pub struct GrupoCreado {
     pub aporte: u64,
     pub max_miembros: u8,
     pub modo: Modo,
+    /// Tope de la garantía en cuotas (0 = completa).
+    pub garantia_rondas: u8,
 }
 
 #[event]

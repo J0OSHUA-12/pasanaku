@@ -18,6 +18,8 @@ export interface MiembroJson {
   cobrado: boolean;
   vecesMoroso: number;
   garantiaRetirada: boolean;
+  /** Lo que todavía debe al grupo (en pUSDC): sus aportes de las rondas que faltan. Sobre todo importa si ya cobró. */
+  debe: number;
 }
 
 /** Modo sorteo: con qué slot se sortea (y, si ya se hizo, con qué hash) para que cualquiera lo verifique. */
@@ -48,6 +50,10 @@ export interface GrupoJson {
   garantiaPorTurno: number[];
   saldoBoveda: number;
   sorteo: SorteoJson | null;
+  /** Tope de la garantía en cuotas: 0 = completa ("blindada"); k = "confianza". */
+  garantiaRondas: number;
+  /** Lo que las garantías no alcanzaron a cubrir (solo pasa con garantía de confianza). */
+  faltante: number;
 }
 
 /**
@@ -88,6 +94,10 @@ export async function leerGrupo(direccion: unknown): Promise<GrupoJson> {
     cobrado: m.cobrado,
     vecesMoroso: m.vecesMoroso,
     garantiaRetirada: m.garantiaRetirada,
+    debe:
+      g.estado === "activo"
+        ? aTokens(g.aporteU * BigInt(Math.max(0, g.maxMiembros - g.rondaActual - (m.pagado ? 1 : 0))))
+        : 0,
   }));
   const sorteoSlot = Number(g.sorteoSlot.toString());
   const sorteo: SorteoJson | null =
@@ -121,8 +131,10 @@ export async function leerGrupo(direccion: unknown): Promise<GrupoJson> {
     miembros,
     faltanPagar: g.estado === "activo" ? miembros.filter((m) => !m.pagado).map((m) => m.nombre) : [],
     turnosLibres: g.estado === "abierto" ? turnos.filter((t) => !ocupados.has(t)) : [],
-    garantiaPorTurno: turnos.map((t) => aTokens(garantiaTurno(t, g.maxMiembros, g.aporteU, g.modo))),
+    garantiaPorTurno: turnos.map((t) => aTokens(garantiaTurno(t, g.maxMiembros, g.aporteU, g.modo, g.garantiaRondas))),
     saldoBoveda: aTokens(saldoBoveda),
     sorteo,
+    garantiaRondas: g.garantiaRondas,
+    faltante: aTokens(BigInt(g.faltante.toString())),
   };
 }

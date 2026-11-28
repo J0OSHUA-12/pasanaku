@@ -114,7 +114,7 @@ async function main() {
   const grupo = pdaGrupo(ana.kp.publicKey, id);
   const boveda = pdaBoveda(grupo);
   let firma = await ana.prog.methods
-    .crearGrupo(new BN(id), new BN(UNO.toString()), 3, new BN(DURACION), { turnoElegido: {} })
+    .crearGrupo(new BN(id), new BN(UNO.toString()), 3, new BN(DURACION), { turnoElegido: {} }, 0)
     .accountsPartial({
       creador: ana.kp.publicKey,
       grupo,

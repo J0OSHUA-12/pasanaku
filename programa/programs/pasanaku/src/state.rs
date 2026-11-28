@@ -46,7 +46,7 @@ pub struct Miembro {
     pub garantia_retirada: bool,
 }
 
-/// Todo el pasanaku vive en esta cuenta. Con 5 miembros como máximo, cabe en una sola.
+/// Todo el pasanaku vive en esta cuenta. Con 10 miembros como máximo, cabe en una sola (unos 1.000 bytes).
 #[account]
 #[derive(InitSpace)]
 pub struct Grupo {
@@ -75,8 +75,13 @@ pub struct Grupo {
     pub faltante: u64,
     pub bump: u8,
     pub bump_boveda: u8,
-    #[max_len(5)]
+    #[max_len(10)]
     pub miembros: Vec<Miembro>,
+    /// Tope de la garantía, en cuotas. 0 = garantía completa ("blindada": nadie puede irse con la plata).
+    /// k > 0 = "confianza": cada uno deja como máximo k cuotas. Si alguien debe más que eso, el que cobra
+    /// recibe menos y la diferencia queda en `faltante`. Va al final de la cuenta para que los grupos
+    /// creados antes de este campo se sigan leyendo (allí vale 0, es decir, garantía completa).
+    pub garantia_rondas: u8,
 }
 
 impl Grupo {
@@ -84,14 +89,20 @@ impl Grupo {
     /// - Turno elegido: máx(i, n−1−i) × aporte. Cubre lo que puede fallar antes de cobrar (i rondas)
     ///   y lo que todavía debe después de cobrar (n−1−i rondas).
     /// - Sorteo: (n−1) × aporte, porque nadie sabe su turno al entrar.
+    /// - Con tope (`garantia_rondas` > 0): como mucho ese número de cuotas.
     pub fn garantia_requerida(&self, turno: u8) -> Result<u64> {
         let n = self.max_miembros as u64;
-        let veces = match self.modo {
+        let completa = match self.modo {
             Modo::Sorteo => n - 1,
             Modo::TurnoElegido => {
                 let i = turno as u64;
                 core::cmp::max(i, n - 1 - i)
             }
+        };
+        let veces = if self.garantia_rondas == 0 {
+            completa
+        } else {
+            completa.min(self.garantia_rondas as u64)
         };
         self.aporte
             .checked_mul(veces)
@@ -118,14 +129,27 @@ impl Grupo {
     }
 }
 
+/// Mezcla de 64 bits (el paso final de SplitMix64): de un número saca otro que parece al azar.
+pub fn mezclar(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
 /// Mezcla los turnos 0..n con Fisher-Yates usando la semilla del sorteo.
-/// Cada paso usa su propio trozo de 8 bytes de la semilla (con 5 miembros hacen falta 4 pasos;
-/// la semilla tiene 32 bytes = 4 trozos). Devuelve el turno de cada miembro, en el orden en que se unieron.
+/// La semilla tiene 32 bytes = 4 trozos de 8. Los primeros 4 pasos usan cada trozo tal cual (grupos de
+/// hasta 5 personas: el mismo resultado que antes). Desde el quinto paso, el trozo se mezcla con el número
+/// de paso para no repetir el mismo azar. Devuelve el turno de cada miembro, en el orden en que se unieron.
 pub fn sortear_turnos(semilla: &[u8; 32], n: usize) -> Vec<u8> {
     let mut turnos: Vec<u8> = (0..n as u8).collect();
     for (paso, i) in (1..n).rev().enumerate() {
         let k = (paso % 4) * 8;
-        let azar = u64::from_le_bytes(semilla[k..k + 8].try_into().unwrap());
+        let trozo = u64::from_le_bytes(semilla[k..k + 8].try_into().unwrap());
+        let azar = if paso < 4 {
+            trozo
+        } else {
+            mezclar(trozo ^ (paso as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+        };
         let j = (azar % (i as u64 + 1)) as usize;
         turnos.swap(i, j);
     }
