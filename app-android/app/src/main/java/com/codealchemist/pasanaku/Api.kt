@@ -20,6 +20,8 @@ data class Miembro(
     val cobrado: Boolean,
     val vecesMoroso: Int,
     val garantiaRetirada: Boolean,
+    /** Lo que todavía debe al grupo: sus aportes de las rondas que faltan. */
+    val debe: Double,
 )
 
 data class Grupo(
@@ -44,6 +46,10 @@ data class Grupo(
     val sorteoHash: String?,
     /** Duración de cada ronda, en segundos. */
     val duracionRonda: Long,
+    /** Tope de la garantía en cuotas: 0 = blindada (completa); k = de confianza. */
+    val garantiaRondas: Int,
+    /** Lo que las garantías no alcanzaron a cubrir (solo puede pasar con garantía de confianza). */
+    val faltante: Double,
 ) {
     fun miembro(wallet: String?) = miembros.firstOrNull { it.wallet == wallet }
 }
@@ -113,6 +119,7 @@ object Api {
         cobrado = j.optBoolean("cobrado"),
         vecesMoroso = j.optInt("vecesMoroso"),
         garantiaRetirada = j.optBoolean("garantiaRetirada"),
+        debe = j.optDouble("debe", 0.0),
     )
 
     private fun leerGrupo(j: JSONObject) = Grupo(
@@ -133,6 +140,8 @@ object Api {
         sorteoSlot = j.optJSONObject("sorteo")?.let { if (it.isNull("slot")) null else it.getLong("slot") },
         sorteoHash = j.optJSONObject("sorteo")?.let { if (it.isNull("hash")) null else it.getString("hash") },
         duracionRonda = j.optLong("duracionRonda", 60),
+        garantiaRondas = j.optInt("garantiaRondas", 0),
+        faltante = j.optDouble("faltante", 0.0),
     )
 
     private fun JSONArray.objetos() = (0 until length()).map { getJSONObject(it) }
