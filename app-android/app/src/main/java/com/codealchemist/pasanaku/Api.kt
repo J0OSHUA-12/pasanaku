@@ -58,6 +58,10 @@ object Api {
         return TxArmada(j.getString("transaccion"), j.optString("mensaje"), j.optString("grupo").ifEmpty { null })
     }
 
+    /** Manda a Solana una transacción ya firmada por la wallet y espera la confirmación. Devuelve la firma. */
+    suspend fun enviar(transaccionFirmada: String): String =
+        pedir("POST", "/api/enviar", JSONObject().put("transaccion", transaccionFirmada)).getString("firma")
+
     suspend fun grupo(direccion: String): Grupo = leerGrupo(pedir("GET", "/api/grupo/$direccion", null))
 
     /** Pide pUSDC y SOL de prueba (solo Devnet). Devuelve el mensaje para mostrar. */

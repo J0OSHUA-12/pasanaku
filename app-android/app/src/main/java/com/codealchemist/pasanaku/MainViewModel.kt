@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
-import com.funkatronics.encoders.Base58
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
 import com.solanamobile.seekerconnect.SeekerConnectConfig
@@ -112,11 +111,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun wallet(): String = _ui.value.wallet ?: throw ErrorApi("sin_wallet", "Primero conecta tu wallet.")
 
-    /** Firma con la wallet (Phantom) y envía. El backend solo armó la transacción. */
-    private suspend fun firmarYEnviar(host: ComponentActivity, tx: TxArmada): String {
-        val bytes = Base64.decode(tx.transaccion, Base64.DEFAULT)
-        val firmas = seekerConnect.signAndSendTransactions(host, listOf(bytes))
-        return Base58.encodeToString(firmas.first())
+    /**
+     * Phantom solo firma (signTransactions) y el backend la manda a Solana y espera la confirmación.
+     * Con signAndSendTransactions, Phantom se queda colgado sin mostrar la aprobación,
+     * porque Seeker Connect 0.2.0 no le manda minContextSlot.
+     */
+    private suspend fun firmarYEnviar(host: ComponentActivity, armar: suspend () -> TxArmada): TxArmada {
+        // En Devnet una transacción vence en ~40 s: si la firma tardó demasiado, se arma otra y se pide una vez más.
+        for (intento in 1..2) {
+            val tx = armar()
+            val bytes = Base64.decode(tx.transaccion, Base64.DEFAULT)
+            val firmada = seekerConnect.signTransactions(host, listOf(bytes)).first()
+            try {
+                Api.enviar(Base64.encodeToString(firmada, Base64.NO_WRAP))
+                return tx
+            } catch (e: ErrorApi) {
+                if (e.codigo != "transaccion_vencida" || intento == 2) throw e
+                _ui.update { it.copy(mensaje = "La firma tardó y la transacción venció. Confírmala otra vez en Phantom.") }
+            }
+        }
+        throw ErrorApi("transaccion_vencida", "La transacción venció. Vuelve a intentarlo.")
     }
 
     // ---------- Acciones del pasanaku ----------
@@ -130,8 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .put("modo", if (n.sorteo) "sorteo" else "turnoElegido")
             .put("nombre", n.nombre)
         if (n.turno != null) cuerpo.put("turno", n.turno)
-        val tx = Api.tx("crear", cuerpo)
-        firmarYEnviar(host, tx)
+        val tx = firmarYEnviar(host) { Api.tx("crear", cuerpo) }
         tx.grupo?.let { abrirGrupo(it) }
         tx.mensaje
     }
@@ -152,8 +165,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         extra: (JSONObject) -> JSONObject = { it },
     ) = ejecutar(host) {
         val grupo = _ui.value.grupoDir ?: throw ErrorApi("sin_grupo", "No hay un grupo abierto.")
-        val tx = Api.tx(accion, extra(JSONObject().put("wallet", wallet()).put("grupo", grupo)))
-        firmarYEnviar(host, tx)
+        val tx = firmarYEnviar(host) { Api.tx(accion, extra(JSONObject().put("wallet", wallet()).put("grupo", grupo))) }
         tx.mensaje
     }
 
@@ -168,7 +180,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: ErrorApi) {
             _ui.update { it.copy(error = e.message) }
         } catch (e: SeekerConnectException) {
-            _ui.update { it.copy(error = "La wallet no firmó (${e.code}). Revisa que Phantom esté en Devnet.") }
+            _ui.update { it.copy(error = "Phantom no firmó (${e.code}). Vuelve a intentarlo.") }
         } catch (e: Exception) {
             _ui.update { it.copy(error = e.message ?: "Algo salió mal. Intenta de nuevo.") }
         } finally {
