@@ -1,11 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/unirse/:grupo", "destination": "/unirse.html" }],
-  "headers": [
-    {
-      "source": "/.well-known/assetlinks.json",
-      "headers": [{ "key": "Content-Type", "value": "application/json" }]
-    }
+  "rewrites": [
+    { "source": "/unirse/:grupo", "destination": "/unirse.html" },
+    { "source": "/.well-known/assetlinks.json", "destination": "/api/assetlinks" }
   ]
 }
