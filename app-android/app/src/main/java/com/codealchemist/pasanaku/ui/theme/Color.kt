@@ -22,6 +22,8 @@ val PrimarioClaro = Color(0xFFEAF0F8)
 /** Acento: quién cobra y el pozo. */
 val Oro = Color(0xFF8F6410)
 val OroClaro = Color(0xFFF8F1E2)
+/** Dorado vivo, solo para la moneda del logo (no para texto). */
+val OroLogo = Color(0xFFD9A21B)
 
 // Colores de estado
 val Verde = Color(0xFF067647)

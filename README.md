@@ -47,7 +47,7 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 | ![Tutorial](docs/capturas/tutorial.png) | ![Inicio](docs/capturas/inicio.png) | ![Crear con garantía de confianza](docs/capturas/crear.png) |
 | Tutorial de bienvenida | Inicio y menú | Garantía blindada o de confianza |
 | ![Esperando gente](docs/capturas/grupo.png) | ![Sorteo](docs/capturas/sorteo.png) | ![Ronda activa](docs/capturas/ronda.png) |
-| Esperando gente | El sorteo gira y frena en quien cobra primero | Ronda con cuenta regresiva y bóveda |
+| Esperando gente | El orden del sorteo, con el bloque de Solana que lo decidió | Ana cobró y empieza la ronda 2 |
 
 Diseño sobrio, de banco: fondo gris claro, tarjetas blancas con borde fino, azul marino para las acciones y un dorado discreto de acento. El aguayo queda como una franja fina arriba de cada pantalla, como firma de la marca. La app se mueve con sentido, sin adornos: tutorial paso a paso, cuenta regresiva en anillo, montos que se actualizan solos, avisos cuando alguien se une, aporta o cobra, y el orden del sorteo que aparece fila por fila con el bloque de Solana que lo decidió. Toda la app y los avisos de voz están en español y en inglés; el idioma se cambia en Ayuda. Si Android tiene "Quitar animaciones" activado, las animaciones decorativas se apagan.
 

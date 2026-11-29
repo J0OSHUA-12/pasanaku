@@ -84,6 +84,7 @@ import com.codealchemist.pasanaku.ui.theme.Hoja
 import com.codealchemist.pasanaku.ui.theme.LocalMovimientoReducido
 import com.codealchemist.pasanaku.ui.theme.Naranja
 import com.codealchemist.pasanaku.ui.theme.Oro
+import com.codealchemist.pasanaku.ui.theme.OroLogo
 import com.codealchemist.pasanaku.ui.theme.Papel
 import com.codealchemist.pasanaku.ui.theme.PlexMono
 import com.codealchemist.pasanaku.ui.theme.Primario
@@ -366,7 +367,7 @@ fun LogoPasanaku(modifier: Modifier = Modifier, tamano: Dp = 96.dp, girar: Boole
         val c = center
         val orbita = r * 0.74f
         drawCircle(Primario, radius = orbita, center = c, style = Stroke(width = r * 0.06f))
-        drawCircle(Oro, radius = r * 0.42f, center = c)
+        drawCircle(OroLogo, radius = r * 0.42f, center = c)
         drawCircle(Hoja, radius = r * 0.095f, center = c - Offset(0f, r * 0.07f))
         drawPath(
             Path().apply {
