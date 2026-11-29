@@ -32,6 +32,7 @@ class Voz(private val context: Context, scope: CoroutineScope) {
     fun decir(tipo: String, vararg campos: Pair<String, Any>) {
         val pedido = JSONObject().put("tipo", tipo)
         campos.forEach { (campo, valor) -> pedido.put(campo, valor) }
+        if (com.codealchemist.pasanaku.ui.Idioma.ingles) pedido.put("idioma", "en")
         cola.trySend(pedido)
     }
 

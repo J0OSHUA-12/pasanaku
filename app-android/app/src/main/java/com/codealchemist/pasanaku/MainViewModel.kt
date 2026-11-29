@@ -14,6 +14,8 @@ import com.solanamobile.seekerconnect.SeekerConnectException
 import com.solanamobile.seekerconnect.android.MwaSeekerLink
 import com.solanamobile.seekerconnect.android.SharedPreferencesAuthorizationCache
 import com.solanamobile.seekerconnect.compose.SeekerConnectDialogState
+import com.codealchemist.pasanaku.ui.Idioma
+import com.codealchemist.pasanaku.ui.tr
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -31,8 +33,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
-/** Tutorial al entrar, las cuatro pestañas del menú y el detalle de un grupo. */
-enum class Pantalla { Tutorial, Inicio, Grupos, Crear, Ayuda, Grupo }
+/** Elegir idioma y tutorial al entrar, las cuatro pestañas del menú y el detalle de un grupo. */
+enum class Pantalla { Idioma, Tutorial, Inicio, Grupos, Crear, Ayuda, Grupo }
 
 /** Lo que pasó en el grupo entre dos lecturas de la cadena. */
 sealed interface Evento {
@@ -88,11 +90,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences("pasanaku", Context.MODE_PRIVATE)
     private val _ui = MutableStateFlow(
         UiState(
-            pantalla = if (prefs.getBoolean("tutorial_visto", false)) Pantalla.Inicio else Pantalla.Tutorial,
+            pantalla = pantallaInicial(),
             grupos = leerGruposGuardados(),
         ),
     )
     val ui: StateFlow<UiState> = _ui.asStateFlow()
+
+    /** La primera vez se elige el idioma y después se ve el tutorial. */
+    private fun pantallaInicial(): Pantalla {
+        val idioma = prefs.getString("idioma", null)
+        Idioma.ingles = idioma == "en"
+        return when {
+            idioma == null -> Pantalla.Idioma
+            !prefs.getBoolean("tutorial_visto", false) -> Pantalla.Tutorial
+            else -> Pantalla.Inicio
+        }
+    }
 
     private val voz = Voz(application, viewModelScope)
     private val candado = Mutex()
@@ -132,6 +145,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun verTutorial() = _ui.update { it.copy(pantalla = Pantalla.Tutorial) }
 
+    /** Guarda el idioma. Si se eligió al entrar, sigue al tutorial (o al inicio si ya lo vio). */
+    fun elegirIdioma(ingles: Boolean) {
+        Idioma.ingles = ingles
+        prefs.edit().putString("idioma", if (ingles) "en" else "es").apply()
+        if (_ui.value.pantalla == Pantalla.Idioma) {
+            if (prefs.getBoolean("tutorial_visto", false)) ir(Pantalla.Inicio) else _ui.update { it.copy(pantalla = Pantalla.Tutorial) }
+        }
+    }
+
     private fun leerGruposGuardados(): List<String> {
         val lista = prefs.getString("grupos", null)?.split(',')?.filter { it.length in 32..44 } ?: emptyList()
         return (lista + listOfNotNull(prefs.getString("ultimo_grupo", null))).distinct()
@@ -141,7 +163,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun abrirGrupo(direccion: String) {
         val dir = direccion.trim().substringAfterLast('/').substringBefore('?')
         if (dir.length !in 32..44) {
-            _ui.update { it.copy(error = "Ese enlace no parece de un pasanaku. Pide que te lo reenvíen.") }
+            _ui.update { it.copy(error = tr("Ese enlace no parece de un pasanaku. Pide que te lo reenvíen.", "That link doesn't look like a pasanaku. Ask them to send it again.")) }
             return
         }
         val grupos = (listOf(dir) + _ui.value.grupos.filter { it != dir }).take(30)
@@ -174,7 +196,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _ui.update { it.copy(grupo = g, resumenes = it.resumenes + (g.direccion to g)) }
             }
-            .onFailure { e -> if (_ui.value.grupo == null) _ui.update { it.copy(error = e.message) } }
+            .onFailure { e -> if (_ui.value.grupo == null) _ui.update { it.copy(error = textoError(e)) } }
     }
 
     // ---------- Eventos: cada teléfono anima y anuncia lo que pasa en el grupo, también lo que hacen los demás ----------
@@ -223,7 +245,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun desconectar() = viewModelScope.launch { runCatching { seekerConnect.disconnect() } }
 
-    fun faucet(host: ComponentActivity) = ejecutar(host) { Api.faucet(wallet()) }
+    fun faucet(host: ComponentActivity) = ejecutar(host) {
+        val m = Api.faucet(wallet())
+        tr(m, "Test pUSDC and SOL are on their way to your wallet.")
+    }
 
     private fun wallet(): String = _ui.value.wallet ?: throw ErrorApi("sin_wallet", "Primero conecta tu wallet.")
 
@@ -243,7 +268,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return tx
             } catch (e: ErrorApi) {
                 if (e.codigo != "transaccion_vencida" || intento == 2) throw e
-                _ui.update { it.copy(mensaje = "La firma tardó y la transacción venció. Confírmala otra vez en Phantom.") }
+                _ui.update { it.copy(mensaje = tr("La firma tardó y la transacción venció. Confírmala otra vez en Phantom.", "Signing took too long and the transaction expired. Confirm it again in Phantom.")) }
             }
         }
         throw ErrorApi("transaccion_vencida", "La transacción venció. Vuelve a intentarlo.")
@@ -263,7 +288,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         cuerpo.put("garantiaRondas", n.garantiaRondas)
         val tx = firmarYEnviar(host) { Api.tx("crear", cuerpo) }
         tx.grupo?.let { abrirGrupo(it) }
-        tx.mensaje
+        tr(tx.mensaje, MENSAJES_EN.getValue("crear"))
     }
 
     fun unirse(host: ComponentActivity, nombre: String, turno: Int?) = accionGrupo(host, "unirse") {
@@ -283,7 +308,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) = ejecutar(host) {
         val grupo = _ui.value.grupoDir ?: throw ErrorApi("sin_grupo", "No hay un grupo abierto.")
         val tx = firmarYEnviar(host) { Api.tx(accion, extra(JSONObject().put("wallet", wallet()).put("grupo", grupo))) }
-        tx.mensaje
+        tr(tx.mensaje, MENSAJES_EN[accion] ?: "Done.")
     }
 
     private fun ejecutar(host: ComponentActivity, bloque: suspend () -> String?) = host.lifecycleScope.launch {
@@ -295,13 +320,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             delay(2_500)
             refrescar()
         } catch (e: ErrorApi) {
-            _ui.update { it.copy(error = e.message) }
+            _ui.update { it.copy(error = textoError(e)) }
         } catch (e: SeekerConnectException) {
-            _ui.update { it.copy(error = "Phantom no firmó (${e.code}). Vuelve a intentarlo.") }
+            _ui.update { it.copy(error = tr("Phantom no firmó (${e.code}). Vuelve a intentarlo.", "Phantom didn't sign (${e.code}). Please try again.")) }
         } catch (e: Exception) {
-            _ui.update { it.copy(error = e.message ?: "Algo salió mal. Intenta de nuevo.") }
+            _ui.update { it.copy(error = textoError(e)) }
         } finally {
             _ui.update { it.copy(cargando = false) }
         }
     }
 }
+
+/** El backend responde en español; en inglés se usa el código del error para dar el texto. */
+private fun textoError(e: Throwable): String {
+    if (!Idioma.ingles) return e.message ?: "Algo salió mal. Intenta de nuevo."
+    val codigo = (e as? ErrorApi)?.codigo
+    return ERRORES_EN[codigo] ?: "Something went wrong. Please try again."
+}
+
+private val MENSAJES_EN = mapOf(
+    "crear" to "Group created. Share the invite link with your people.",
+    "unirse" to "You joined. Your guarantee is in the vault.",
+    "aportar" to "Payment sent. It is now in the vault.",
+    "cubrir" to "The guarantee of whoever didn't pay completed the pot.",
+    "sortear" to "Turns were drawn with the hash of a Solana block nobody knew in advance.",
+    "salir" to "You left the group and got your guarantee back.",
+    "retirar" to "You withdrew what was left of your guarantee.",
+)
+
+private val ERRORES_EN = mapOf(
+    "red" to "No connection to the server. Check your internet.",
+    "sin_wallet" to "Connect your wallet first.",
+    "sin_grupo" to "No group is open.",
+    "transaccion_vencida" to "The transaction expired. Please try again.",
+    "transaccion_fallida" to "Solana rejected the transaction. Please try again.",
+    "programa_rechazo" to "The Pasanaku program rejected this action. Check the group rules.",
+    "ya_pagaste" to "You already paid this round.",
+    "ya_es_miembro" to "You are already a member of this group.",
+    "turno_ocupado" to "That turn is taken. Pick another one.",
+    "no_es_miembro" to "You are not a member of this group.",
+    "grupo_no_existe" to "That group does not exist on Devnet.",
+    "grupo_no_abierto" to "This group is no longer accepting members.",
+    "grupo_no_activo" to "This group has no active round.",
+    "grupo_no_terminado" to "The group has not finished yet.",
+    "garantia_ya_retirada" to "You already withdrew your guarantee.",
+    "ronda_no_vencida" to "The round has not expired yet.",
+    "sorteo_temprano" to "Too early: the draw block doesn't exist yet. Wait a few seconds.",
+    "no_hay_sorteo" to "This group doesn't use a draw.",
+    "no_se_puede_salir" to "You can't leave once the group has started.",
+    "ya_pediste" to "You already asked for test pUSDC. Try again later.",
+    "nombre_invalido" to "Use a name with up to 20 letters.",
+    "direccion_invalida" to "That address is not valid.",
+    "parametros_invalidos" to "Some group settings are not valid.",
+    "solo_devnet" to "Test money only works on Devnet.",
+    "faucet_no_configurado" to "Test money is not available right now.",
+    "sin_firma" to "The signed transaction is not valid. Please try again.",
+    "transaccion_invalida" to "The signed transaction is not valid. Please try again.",
+    "transaccion_ajena" to "The signed transaction is not valid. Please try again.",
+    "sin_beneficiario" to "This round has no beneficiary.",
+    "error_interno" to "Something went wrong. Please try again.",
+)

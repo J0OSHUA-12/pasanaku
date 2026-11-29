@@ -4,7 +4,7 @@ import { ErrorPasanaku, aJson } from "../lib/pasanaku/index.js";
 type TipoVoz = "bienvenida" | "sorteo" | "aporte" | "pozo" | "moroso";
 
 const TIPOS = new Set<TipoVoz>(["bienvenida", "sorteo", "aporte", "pozo", "moroso"]);
-const CAMPOS = new Set(["tipo", "nombre", "beneficiario", "monto", "faltan"]);
+const CAMPOS = new Set(["tipo", "nombre", "beneficiario", "monto", "faltan", "idioma"]);
 const cache = new Map<string, Buffer>();
 
 function texto(valor: unknown, campo: string): string {
@@ -27,6 +27,26 @@ function armarTexto(body: Record<string, unknown>): string {
   }
   if (typeof body.tipo !== "string" || !TIPOS.has(body.tipo as TipoVoz)) {
     throw new ErrorPasanaku("voz_invalida", "El tipo de voz no es válido");
+  }
+
+  if (body.idioma !== undefined && body.idioma !== "es" && body.idioma !== "en") {
+    throw new ErrorPasanaku("voz_invalida", "El idioma debe ser es o en");
+  }
+  if (body.idioma === "en") {
+    switch (body.tipo as TipoVoz) {
+      case "bienvenida":
+        return `Hi ${texto(body.nombre, "nombre")}. Welcome to your pasanaku. Here, nobody can run off with the money.`;
+      case "sorteo":
+        return `The turns have been drawn. ${texto(body.nombre, "nombre")} collects first.`;
+      case "aporte": {
+        const faltan = numero(body.faltan, "faltan");
+        return `${texto(body.nombre, "nombre")} paid. ${faltan} to go.`;
+      }
+      case "pozo":
+        return `Everyone paid. ${texto(body.beneficiario, "beneficiario")} received ${numero(body.monto, "monto")} dollars.`;
+      case "moroso":
+        return `${texto(body.nombre, "nombre")} did not pay. Their guarantee covered the payment. ${texto(body.beneficiario, "beneficiario")} received ${numero(body.monto, "monto")} dollars.`;
+    }
   }
 
   switch (body.tipo as TipoVoz) {

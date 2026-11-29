@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Te invitaron a un pasanaku</title>
   <meta name="description" content="Ahorra con tu gente. Nadie puede irse con la plata: la guarda un programa en Solana, no una persona.">
-  <meta name="theme-color" content="#F5F0E1">
+  <meta name="theme-color" content="#F3F4F6">
   <!-- Vista previa al compartir por WhatsApp -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pasanaku">
@@ -19,81 +19,68 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --papel: #F5F0E1; --hoja: #FFFBF2; --tinta: #1E2235; --suave: #575C70;
-      --maiz: #F4B728; --magenta: #B5245F;
+      --papel: #F3F4F6; --hoja: #FFFFFF; --renglon: #E4E7EC; --tinta: #101828; --suave: #475467;
+      --primario: #1B3A6B; --oro: #D9A21B;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 16px 56px;
-      color: var(--tinta); font: 17px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 40px 16px;
+      color: var(--tinta); font: 16px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
       background: var(--papel);
     }
-    main { max-width: 440px; width: 100%; text-align: center; }
-    .logo { width: 132px; height: 132px; margin: 0 auto 18px; animation: aparecer .6s ease-out both; }
-    .logo .ronda { transform-origin: 54px 54px; animation: girar 16s linear infinite; }
-    h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.02em; animation: aparecer .6s .08s ease-out both; }
-    h1 span { color: var(--magenta); }
-    p { margin: 0 0 24px; color: var(--suave); animation: aparecer .6s .16s ease-out both; }
+    .franja { position: fixed; left: 0; right: 0; top: 0; height: 5px;
+      background: linear-gradient(#B3261E 0 20%, #D9A21B 20% 40%, #1E7D52 40% 60%, #9C1F55 60% 80%, #1F5FAD 80%); }
+    main { max-width: 440px; width: 100%; background: var(--hoja); border: 1px solid var(--renglon); border-radius: 16px; padding: 32px 24px; text-align: center; }
+    .logo { width: 88px; height: 88px; margin: 0 auto 18px; border-radius: 22px; display: block; animation: aparecer .5s ease-out both; }
+    h1 { font-size: 1.65rem; font-weight: 600; line-height: 1.25; margin: 0 0 8px; letter-spacing: -.01em; animation: aparecer .5s .06s ease-out both; }
+    p { margin: 0 0 24px; color: var(--suave); animation: aparecer .5s .12s ease-out both; }
     .boton {
-      display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 16px;
-      border-radius: 16px; background: var(--maiz); color: var(--tinta); border: 2px solid var(--tinta); box-shadow: 4px 4px 0 var(--tinta);
-      font-weight: 700; text-decoration: none; font-size: 1.05rem; transition: transform .15s ease, filter .15s ease;
-      animation: aparecer .6s .24s ease-out both; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 14px;
+      border-radius: 10px; background: var(--primario); color: #fff; font-weight: 600; text-decoration: none;
+      transition: filter .15s ease, transform .15s ease; animation: aparecer .5s .18s ease-out both;
     }
-    .boton:hover { filter: brightness(1.04); }
-    .boton:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--tinta); }
-    .boton:focus-visible { outline: 3px solid var(--magenta); outline-offset: 4px; }
-    .tarjeta {
-      margin-top: 26px; padding: 16px; border-radius: 16px; background: var(--hoja); border: 1.5px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta);
-      text-align: left; font-size: .92rem; color: var(--suave); animation: aparecer .6s .32s ease-out both;
-    }
-    .tarjeta ol { margin: 6px 0 0; padding-left: 20px; }
+    .boton:hover { filter: brightness(1.12); }
+    .boton:active { transform: scale(.985); }
+    .boton:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+    .pasos { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--renglon); text-align: left; font-size: .92rem; color: var(--suave); animation: aparecer .5s .24s ease-out both; }
+    .pasos ol { margin: 6px 0 0; padding-left: 20px; }
+    .pasos a { color: var(--primario); font-weight: 600; }
     code { font-family: "IBM Plex Mono", monospace; font-size: .78rem; word-break: break-all; color: var(--suave); }
-    .franja { position: fixed; left: 0; right: 0; bottom: 0; height: 14px;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='14'%3E%3Crect width='184' height='14' fill='%231D2842'/%3E%3Cg%3E%3Cpath d='M0 7 15 0 31 7 15 14Z' fill='%23E0217A'/%3E%3Cpath d='M31 7 46 0 62 7 46 14Z' fill='%23F2711C'/%3E%3Cpath d='M62 7 77 0 92 7 77 14Z' fill='%2319B37A'/%3E%3Cpath d='M92 7 108 0 123 7 108 14Z' fill='%231BA5C8'/%3E%3Cpath d='M123 7 138 0 154 7 138 14Z' fill='%23FFC53D'/%3E%3Cpath d='M154 7 169 0 184 7 169 14Z' fill='%23F5A524'/%3E%3C/g%3E%3C/svg%3E") repeat-x;
-      animation: avanzar 14s linear infinite; }
-    @keyframes girar { to { transform: rotate(360deg); } }
-    @keyframes avanzar { to { background-position: -184px 0; } }
-    @keyframes aparecer { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { *, .logo .ronda, .franja { animation: none !important; } }
+    @keyframes aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
 </head>
 <body>
+  <div class="franja" aria-hidden="true"></div>
   <main>
-    <svg class="logo" viewBox="0 0 108 108" role="img" aria-label="Logo de Pasanaku">
-            <circle cx="54" cy="54" r="14" fill="#F4B728" stroke="#1E2235" stroke-width="2"/>
-      <circle cx="54" cy="51.6" r="3" fill="#1E2235"/>
-      <path d="M52.4 52.6h3.2l1.1 7h-5.4z" fill="#1E2235"/>
-      <g class="ronda">
-        <circle cx="54" cy="54" r="25" fill="none" stroke="#1E2235" stroke-width="2"/>
-        <circle cx="54" cy="29" r="4.6" fill="#B5245F" stroke="#1E2235" stroke-width="1.6"/>
-        <circle cx="77.8" cy="46.3" r="4.6" fill="#DD6519" stroke="#1E2235" stroke-width="1.6"/>
-        <circle cx="68.7" cy="74.2" r="4.6" fill="#1E7D52" stroke="#1E2235" stroke-width="1.6"/>
-        <circle cx="39.3" cy="74.2" r="4.6" fill="#1F5FAD" stroke="#1E2235" stroke-width="1.6"/>
-        <circle cx="30.2" cy="46.3" r="4.6" fill="#F4B728" stroke="#1E2235" stroke-width="1.6"/>
-      </g>
-    </svg>
-    <h1>Te invitaron a un <span>pasanaku</span></h1>
-    <p>Aquí nadie puede irse con la plata: la guarda un programa en Solana, no una persona.</p>
-    <a class="boton" id="abrir" href="#">Abrir en la app</a>
-    <div class="tarjeta">
-      ¿Primera vez?
+    <img class="logo" src="/icono-512.png" alt="Pasanaku">
+    <h1 data-en="You were invited to a pasanaku">Te invitaron a un pasanaku</h1>
+    <p data-en="Here nobody can run off with the money: it is held by a program on Solana, not by a person.">Aquí nadie puede irse con la plata: la guarda un programa en Solana, no una persona.</p>
+    <a class="boton" id="abrir" href="#" data-en="Open in the app">Abrir en la app</a>
+    <div class="pasos">
+      <span data-en="First time?">¿Primera vez?</span>
       <ol>
-        <li>Instala Phantom y activa <b>Testnet Mode → Solana Devnet</b>.</li>
-        <li>Instala la app <a href="https://github.com/J0OSHUA-12/pasanaku/releases/latest" style="color:var(--magenta)">Pasanaku</a>.</li>
-        <li>Vuelve a este enlace y toca <b>Abrir en la app</b>.</li>
+        <li data-en-html="Install Phantom and turn on &lt;b&gt;Testnet Mode → Solana Devnet&lt;/b&gt;.">Instala Phantom y activa <b>Testnet Mode → Solana Devnet</b>.</li>
+        <li><span data-en="Install the app">Instala la app</span> <a href="https://github.com/J0OSHUA-12/pasanaku/releases/latest">Pasanaku</a>.</li>
+        <li data-en-html="Come back to this link and tap &lt;b&gt;Open in the app&lt;/b&gt;.">Vuelve a este enlace y toca <b>Abrir en la app</b>.</li>
       </ol>
-      <div style="margin-top:10px">Grupo: <code id="grupo"></code></div>
+      <div style="margin-top:10px"><span data-en="Group:">Grupo:</span> <code id="grupo"></code></div>
     </div>
   </main>
-  <div class="franja" aria-hidden="true"></div>
   <script>
     var grupo = location.pathname.split("/").filter(Boolean).pop() || "";
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(grupo)) grupo = "";
-    document.getElementById("grupo").textContent = grupo || "(enlace incompleto)";
+    var ingles = /^en\b/i.test(navigator.language || "");
+    if (ingles) {
+      document.documentElement.lang = "en";
+      document.title = "You were invited to a pasanaku";
+      document.querySelectorAll("[data-en]").forEach(function (e) { e.textContent = e.getAttribute("data-en"); });
+      document.querySelectorAll("[data-en-html]").forEach(function (e) { e.innerHTML = e.getAttribute("data-en-html"); });
+    }
+    document.getElementById("grupo").textContent = grupo || (ingles ? "(incomplete link)" : "(enlace incompleto)");
     document.getElementById("abrir").href = "pasanaku://grupo/" + grupo;
   </script>
 </body>
