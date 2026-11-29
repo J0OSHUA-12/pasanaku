@@ -2,34 +2,40 @@ package com.codealchemist.pasanaku.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta "cuaderno de mercado": papel crema, tinta azul noche y los colores planos del aguayo.
-// Sin degradados ni brillos. Todos los textos sobre Papel/Hoja cumplen contraste 4.5:1.
+// Paleta sobria, como la de un banco: fondo gris claro, tarjetas blancas con borde fino,
+// azul marino para las acciones y un dorado discreto como acento.
+// El aguayo queda solo en una franja fina arriba: es la firma de la marca.
+// Todos los textos sobre Papel/Hoja cumplen contraste 4.5:1.
 
-val Papel = Color(0xFFF5F0E1)
-val Hoja = Color(0xFFFFFBF2)
-val Renglon = Color(0xFFE6DDC8)
+val Papel = Color(0xFFF3F4F6)
+val Hoja = Color(0xFFFFFFFF)
+val Renglon = Color(0xFFE4E7EC)
+val Borde = Color(0xFFD0D5DD)
 
-val Tinta = Color(0xFF1E2235)
-val TintaSuave = Color(0xFF575C70)
+val Tinta = Color(0xFF101828)
+val TintaSuave = Color(0xFF475467)
 
-/** Botón principal: amarillo maíz con texto en tinta. */
-val Maiz = Color(0xFFF4B728)
-val MaizClaro = Color(0xFFFCE7A8)
+/** Acciones principales y selección. */
+val Primario = Color(0xFF1B3A6B)
+val PrimarioClaro = Color(0xFFEAF0F8)
 
-// Colores del aguayo
-val Rojo = Color(0xFFC8323F)
-val Magenta = Color(0xFFB5245F)
-val Naranja = Color(0xFFDD6519)
-val Verde = Color(0xFF1E7D52)
-val Azul = Color(0xFF1F5FAD)
-val Turquesa = Color(0xFF13807F)
-val Morado = Color(0xFF6A3FA0)
-val Oliva = Color(0xFF6B7B3C)
-val Rosa = Color(0xFFD2577F)
-val Cafe = Color(0xFF8A5A2B)
+/** Acento: quién cobra y el pozo. */
+val Oro = Color(0xFF8F6410)
+val OroClaro = Color(0xFFF8F1E2)
 
-/** Un color por miembro (hasta 10), en el orden en que se unieron. */
-val ColoresAguayo = listOf(Magenta, Naranja, Verde, Azul, Maiz, Rojo, Turquesa, Morado, Rosa, Oliva)
+// Colores de estado
+val Verde = Color(0xFF067647)
+val Rojo = Color(0xFFB42318)
+val RojoClaro = Color(0xFFFEF3F2)
+val Naranja = Color(0xFFB54708)
+val Azul = Color(0xFF175CD3)
+val Turquesa = Color(0xFF0E7090)
 
-/** Franjas del aguayo, de arriba abajo. */
-val FranjasAguayo = listOf(Rojo, Naranja, Maiz, Verde, Azul, Magenta)
+/** Un color por miembro (hasta 10), en el orden en que se unieron. Tonos apagados. */
+val ColoresMiembros = listOf(
+    Color(0xFF1B3A6B), Color(0xFF0E7090), Color(0xFF8F6410), Color(0xFF6941C6), Color(0xFF067647),
+    Color(0xFF9E3A5B), Color(0xFF4E5BA6), Color(0xFF7A5232), Color(0xFF3F6212), Color(0xFF475467),
+)
+
+/** Franja del aguayo, de arriba abajo: rojo, maíz, verde, magenta y azul. */
+val FranjasAguayo = listOf(Color(0xFFB3261E), Color(0xFFD9A21B), Color(0xFF1E7D52), Color(0xFF9C1F55), Color(0xFF1F5FAD))

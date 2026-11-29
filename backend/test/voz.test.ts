@@ -34,6 +34,10 @@ describe("POST /api/voz", () => {
     [{ tipo: "aporte", nombre: "Ana", faltan: 1 }, "Ana aportó. Falta 1."],
     [{ tipo: "pozo", beneficiario: "Luz", monto: 20 }, "Ya pagaron todos. Luz recibió 20 dólares."],
     [{ tipo: "moroso", nombre: "Ana", beneficiario: "Luz", monto: 20 }, "Ana no pagó. Su garantía cubrió el aporte. Luz recibió 20 dólares."],
+    [{ tipo: "bienvenida", nombre: "Ana", idioma: "en" }, "Hi Ana. Welcome to your pasanaku. Here, nobody can run off with the money."],
+    [{ tipo: "aporte", nombre: "Ana", faltan: 2, idioma: "en" }, "Ana paid. 2 to go."],
+    [{ tipo: "moroso", nombre: "Ana", beneficiario: "Luz", monto: 20, idioma: "en" }, "Ana did not pay. Their guarantee covered the payment. Luz received 20 dollars."],
+    [{ tipo: "sorteo", nombre: "José", idioma: "es" }, "Se sortearon los turnos. José cobra primero."],
   ])("genera la plantilla %o", async (body, esperado) => {
     vi.stubEnv("ELEVENLABS_API_KEY", "clave");
     vi.stubEnv("ELEVENLABS_VOICE_ID", "voz");
@@ -49,6 +53,14 @@ describe("POST /api/voz", () => {
     vi.stubEnv("ELEVENLABS_VOICE_ID", "voz");
     vi.stubGlobal("fetch", vi.fn());
     const dato = await ejecutar({ tipo: "bienvenida", nombre });
+    expect(dato).toMatchObject({ estado: 400, cuerpo: { error: "voz_invalida" } });
+  });
+
+  it("rechaza un idioma que no es es ni en", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "clave");
+    vi.stubEnv("ELEVENLABS_VOICE_ID", "voz");
+    vi.stubGlobal("fetch", vi.fn());
+    const dato = await ejecutar({ tipo: "bienvenida", nombre: "Ana", idioma: "fr" });
     expect(dato).toMatchObject({ estado: 400, cuerpo: { error: "voz_invalida" } });
   });
 

@@ -30,7 +30,7 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 1. Instala **Phantom** en Android y activa el modo de pruebas: *Settings → Developer Settings → Testnet Mode → Solana Devnet*.
 2. Instala el APK de la app desde [Releases](../../releases/latest).
 3. En la app:
-   - Al abrirla, un tutorial de 5 pasos explica cómo funciona. Después, el menú de abajo: **Inicio · Mis pasanakus · Crear · Ayuda**.
+   - Al abrirla eliges el idioma (español o inglés) y un tutorial de 5 pasos explica cómo funciona. Después, el menú de abajo: **Inicio · Mis pasanakus · Crear · Ayuda**.
    - Conecta Phantom y toca **Pedir pUSDC de prueba**.
    - Crea un pasanaku (cuota, frecuencia, personas, sorteo o turno elegido, garantía blindada o de confianza) y comparte las reglas y el enlace por WhatsApp. Los demás se unen desde su teléfono.
    - Con el grupo lleno, se sortean los turnos y cada ronda todos aportan.
@@ -49,7 +49,7 @@ En Bolivia el pasanaku es una forma muy común de ahorrar: un grupo pone la mism
 | ![Esperando gente](docs/capturas/grupo.png) | ![Sorteo](docs/capturas/sorteo.png) | ![Ronda activa](docs/capturas/ronda.png) |
 | Esperando gente | El sorteo gira y frena en quien cobra primero | Ronda con cuenta regresiva y bóveda |
 
-Diseño "cuaderno de mercado": papel crema, tinta azul noche y los colores planos del aguayo, con bordes y sombras sólidas como un afiche. La app se mueve con sentido: tutorial con dibujos animados, cuenta regresiva en anillo, monedas que caen en la bóveda, avisos cuando alguien se une, aporta o cobra, la ruleta del sorteo y confeti cuando se paga el pozo. Si Android tiene "Quitar animaciones" activado, las animaciones decorativas se apagan.
+Diseño sobrio, de banco: fondo gris claro, tarjetas blancas con borde fino, azul marino para las acciones y un dorado discreto de acento. El aguayo queda como una franja fina arriba de cada pantalla, como firma de la marca. La app se mueve con sentido, sin adornos: tutorial paso a paso, cuenta regresiva en anillo, montos que se actualizan solos, avisos cuando alguien se une, aporta o cobra, y el orden del sorteo que aparece fila por fila con el bloque de Solana que lo decidió. Toda la app y los avisos de voz están en español y en inglés; el idioma se cambia en Ayuda. Si Android tiene "Quitar animaciones" activado, las animaciones decorativas se apagan.
 
 ## Desplegado en Devnet
 
@@ -142,7 +142,7 @@ Usamos asistentes de IA (Claude, Codex y Gemini) para programar y revisar códig
 
 MIT. Ver [LICENSE](LICENSE).
 
-La app usa las tipografías IBM Plex y Bricolage Grotesque (licencia OFL) y los íconos de Phosphor Icons (licencia MIT). Sus licencias están en [app-android/licencias](app-android/licencias).
+La app usa la tipografía IBM Plex (licencia OFL) y los íconos de Phosphor Icons (licencia MIT). Sus licencias están en [app-android/licencias](app-android/licencias).
 
 ## Equipo
 

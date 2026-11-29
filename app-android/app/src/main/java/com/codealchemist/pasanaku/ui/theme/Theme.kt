@@ -11,13 +11,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 
 private val Esquema = lightColorScheme(
-    primary = Maiz,
-    onPrimary = Tinta,
-    primaryContainer = MaizClaro,
-    onPrimaryContainer = Tinta,
-    secondary = Azul,
+    primary = Primario,
+    onPrimary = Hoja,
+    primaryContainer = PrimarioClaro,
+    onPrimaryContainer = Primario,
+    secondary = Oro,
     onSecondary = Hoja,
-    tertiary = Magenta,
+    tertiary = Turquesa,
     onTertiary = Hoja,
     background = Papel,
     onBackground = Tinta,
@@ -28,7 +28,7 @@ private val Esquema = lightColorScheme(
     surfaceContainer = Hoja,
     surfaceContainerHigh = Hoja,
     surfaceContainerHighest = Hoja,
-    outline = Tinta,
+    outline = Borde,
     outlineVariant = Renglon,
     error = Rojo,
     onError = Hoja,
